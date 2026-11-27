@@ -54,9 +54,9 @@ export function Navbar({ user, onLogout }: NavbarProps) {
       <div className={cn("flex items-center justify-between px-4 py-3", !inApp && "mx-auto max-w-7xl")}>
         {/* Marca */}
         {publicLogo ? (
-          <Link to="/" className="flex items-center gap-2">
+          <Link to="/" className="flex min-w-0 shrink items-center gap-2">
             <LogoMark light={light} inApp={inApp} />
-            <span className={cn("font-display font-bold text-xl tracking-tight", light ? "text-slate-900" : "text-white")}>Therian<span className={light ? "text-teal-700" : "text-brand"}>&amp;Furry</span>Hub</span>
+            <span className={cn("whitespace-nowrap font-display text-base font-bold tracking-tight sm:text-xl", light ? "text-slate-900" : "text-white")}>Therian<span className={light ? "text-teal-700" : "text-brand"}>&amp;Furry</span>Hub</span>
           </Link>
         ) : hasProfile ? (
           <Link to="/app/feed" aria-label="Ir al feed" className="flex items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60">
@@ -104,7 +104,7 @@ export function Navbar({ user, onLogout }: NavbarProps) {
         </div>
 
         {/* Acciones derecha */}
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {user ? (
             <>
               <PawSwitch size="sm" />
@@ -122,9 +122,9 @@ export function Navbar({ user, onLogout }: NavbarProps) {
               </Link>
               <Link
                 to="/auth/register"
-                className={cn("inline-flex items-center gap-2 rounded-lg border px-5 py-2 text-sm font-semibold backdrop-blur-sm transition-all duration-300", light ? "border-slate-900 bg-slate-900 text-white hover:bg-slate-800" : "border-white/30 bg-white/20 text-white hover:bg-white/30")}
+                className={cn("inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-semibold backdrop-blur-sm sm:px-5 transition-all duration-300", light ? "border-slate-900 bg-slate-900 text-white hover:bg-slate-800" : "border-white/30 bg-white/20 text-white hover:bg-white/30")}
               >
-                <PawPrint size={16} aria-hidden /> Sumate a la manada
+                <PawPrint size={16} aria-hidden className="hidden sm:block" /> Sumate<span className="hidden sm:inline">&nbsp;a la manada</span>
               </Link>
             </>
           )}

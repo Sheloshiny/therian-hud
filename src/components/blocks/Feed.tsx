@@ -144,7 +144,7 @@ function Composer({ onPublish }: { onPublish: (p: Pick<Post, "kind" | "text" | "
       </div>
 
       {image && (
-        <div className="relative px-4 pb-2 pl-[68px]">
+        <div className="relative px-4 pb-2 sm:pl-[68px]">
           <img src={image} alt="Vista previa de la imagen adjunta" className="max-h-64 w-full rounded-2xl object-cover" />
           <button
             type="button" aria-label="Quitar imagen" onClick={() => setImage(undefined)}
@@ -155,7 +155,7 @@ function Composer({ onPublish }: { onPublish: (p: Pick<Post, "kind" | "text" | "
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-4 pt-1 pl-[68px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-4 pt-1 sm:pl-[68px]">
         <div className="flex flex-wrap items-center gap-1">
           <div role="radiogroup" aria-label="Tipo de publicación" className="flex gap-1">
             {kinds.map(({ id, label, icon: Icon }) => (
@@ -168,7 +168,7 @@ function Composer({ onPublish }: { onPublish: (p: Pick<Post, "kind" | "text" | "
                     : cn(t.muted, t.iconBtn),
                 )}
               >
-                <Icon size={16} aria-hidden /> {label}
+                <Icon size={16} aria-hidden /> <span className="sm:hidden">{label.split(" ")[0]}</span><span className="hidden sm:inline">{label}</span>
               </button>
             ))}
           </div>
@@ -239,7 +239,7 @@ function PostCard({ post, onChange }: { post: Post; onChange: (p: Post) => void 
         </div>
         {isAlert && (
           <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/30 bg-amber-400/15 px-2.5 py-1 text-xs font-semibold text-warn">
-            <AlertTriangle size={14} aria-hidden /> Alerta de comunidad
+            <AlertTriangle size={14} aria-hidden /> <span className="sm:hidden">Alerta</span><span className="hidden sm:inline">Alerta de comunidad</span>
           </span>
         )}
         <div className="relative">

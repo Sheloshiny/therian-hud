@@ -605,7 +605,7 @@ function OAuthRow() {
             type="button"
             disabled={status !== "idle"}
             whileTap={{ scale: 0.97 }}
-            className="min-h-11 rounded-xl border border-edge/10 bg-glass px-2 text-sm text-ink-soft transition-colors hover:border-edge/20 hover:bg-glass-hi hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 rounded-xl border border-edge/10 bg-glass px-2 text-sm text-ink-soft [&:last-child:nth-child(odd)]:col-span-2 sm:[&:last-child:nth-child(odd)]:col-span-1 transition-colors hover:border-edge/20 hover:bg-glass-hi hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
             onClick={() => {
               toast.info(`${p}: demo, sin proveedor real en Sprint 1`)
               run(() => login(`${p.toLowerCase()}@demo.local`))

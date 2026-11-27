@@ -117,7 +117,7 @@ export function Chat() {
   const field = "bg-glass-field border-edge/10 text-ink placeholder:text-ink-faint focus-visible:border-brand/60"
 
   return (
-    <section aria-label="Chat" className={cn("grid h-[calc(100dvh-11rem)] min-h-[480px] overflow-hidden rounded-2xl md:grid-cols-[320px_1fr]", shell)}>
+    <section aria-label="Chat" className={cn("grid h-[calc(100dvh-11rem)] min-h-[480px] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl md:grid-cols-[320px_1fr]", shell)}>
       {/* Panel de conversaciones */}
       <div className={cn("flex min-h-0 flex-col border-r", line, active && "hidden md:flex")}>
         <div role="tablist" aria-label="Tipo de conversación" className={cn("flex gap-1 border-b p-2", line)}>

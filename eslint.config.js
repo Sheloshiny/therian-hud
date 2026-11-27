@@ -1,19 +1,31 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-export default {
-  ignores: ["dist", "node_modules"],
-  plugins: [
-    {
-      files: ["**/*.{js,mjs,cjs,ts,jsx,tsx}"],
-      plugins: {
-        react: (await import("eslint-plugin-react")).default,
-        "react-hooks": (await import("eslint-plugin-react-hooks")).default,
-        "react-refresh": (await import("eslint-plugin-react-refresh")).default,
-      },
-      languageOptions: {
-        ecmaVersion: 2022,
-        globals: { ...(await import("globals")).browser },
-        parserOptions: { ecmaVersion: "latest", sourceType: "module" },
-      },
+import js from "@eslint/js"
+import globals from "globals"
+import tseslint from "typescript-eslint"
+import react from "eslint-plugin-react"
+import reactHooks from "eslint-plugin-react-hooks"
+import reactRefresh from "eslint-plugin-react-refresh"
+
+export default tseslint.config(
+  { ignores: ["dist", "node_modules", "graphify-out", "dev-dist"] },
+  {
+    files: ["**/*.{ts,tsx}"],
+    extends: [js.configs.recommended, ...tseslint.configs.recommended],
+    languageOptions: {
+      ecmaVersion: 2022,
+      globals: globals.browser,
     },
-  ],
-}
+    plugins: {
+      react,
+      "react-hooks": reactHooks,
+      "react-refresh": reactRefresh,
+    },
+    settings: { react: { version: "detect" } },
+    rules: {
+      ...react.configs.recommended.rules,
+      ...react.configs["jsx-runtime"].rules,
+      ...reactHooks.configs.recommended.rules,
+      "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
+      "react/prop-types": "off",
+    },
+  },
+)

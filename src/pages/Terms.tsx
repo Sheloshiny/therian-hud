@@ -40,7 +40,7 @@ export default function Terms() {
             automatizado y la asignación de etiquetas de advertencia visibles en el perfil infractor.
           </p>
 
-          <h2 className="text-xl font-bold">2. Verificación de Edad y Modo Privado ("Patita")</h2>
+          <h2 className="text-xl font-bold">2. Verificación de Edad y Modo Privado (&quot;Patita&quot;)</h2>
           <p>
             El acceso a funciones y espacios sensibles mediante el interruptor de privacidad está
             estrictamente restringido a usuarios mayores de 18 años. La condición activa permanece
@@ -50,7 +50,7 @@ export default function Terms() {
           <h2 className="text-xl font-bold">3. Encuentros Presenciales y Alertas</h2>
           <p>
             Los encuentros presenciales coordinados por chat son responsabilidad de los participantes.
-            La sección de "Therian Perdido" debe utilizarse únicamente para alertas comunitarias reales.
+            La sección de &quot;Therian Perdido&quot; debe utilizarse únicamente para alertas comunitarias reales.
           </p>
         </section>
       </div>

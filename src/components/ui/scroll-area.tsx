@@ -16,8 +16,9 @@ const ScrollArea = React.forwardRef<
     <ScrollAreaPrimitive.Viewport className="rounded-md">
       {children}
     </ScrollAreaPrimitive.Viewport>
-    <ScrollAreaPrimitive.ScrollbarX />
-    <ScrollAreaPrimitive.ScrollbarY />
+    <ScrollAreaPrimitive.Scrollbar orientation="vertical" />
+    <ScrollAreaPrimitive.Scrollbar orientation="horizontal" />
+    <ScrollAreaPrimitive.Corner />
   </ScrollAreaPrimitive.Root>
 ))
 ScrollArea.displayName = ScrollAreaPrimitive.Root.displayName

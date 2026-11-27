@@ -6,7 +6,7 @@ import reactHooks from "eslint-plugin-react-hooks"
 import reactRefresh from "eslint-plugin-react-refresh"
 
 export default tseslint.config(
-  { ignores: ["dist", "node_modules", "graphify-out", "dev-dist"] },
+  { ignores: ["dist", "node_modules", "graphify-out", "dev-dist", "docs"] },
   {
     files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
@@ -27,5 +27,10 @@ export default tseslint.config(
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "react/prop-types": "off",
     },
+  },
+  {
+    // Archivo de config protegido (no se edita): Tailwind carga el plugin con require().
+    files: ["tailwind.config.ts"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
   },
 )

@@ -38,7 +38,8 @@ export const useAuthStore = create<AuthState>()(
         const email = normalize(raw)
         // Registrar una cuenta nueva parte de cero: se descarta cualquier perfil previo de ese email.
         set((s) => {
-          const { [email]: _discarded, ...rest } = s.profiles
+          const rest = { ...s.profiles }
+          delete rest[email]
           return { user: { email, name: nameFrom(email) }, profile: null, profiles: rest }
         })
       },

@@ -44,7 +44,7 @@ export function EditProfileModal({
     if (!name.trim()) return toast.error("El nombre no puede estar vacío.")
     const clean = username.trim().replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_.]+/g, "_")
     onSave({
-      profile: { fursonaName: name.trim(), pronouns: pronouns.split(/[\/,]/).map((x) => x.trim()).filter(Boolean), avatar },
+      profile: { fursonaName: name.trim(), pronouns: pronouns.split(/[/,]/).map((x) => x.trim()).filter(Boolean), avatar },
       extras: { username: clean || extras.username, badge: badge.trim(), bio: bio.trim().slice(0, 160), bannerKind, bannerId, bannerImage, ring },
     })
     onClose()

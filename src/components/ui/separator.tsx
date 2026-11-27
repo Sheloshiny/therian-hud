@@ -16,7 +16,6 @@ export const Separator = React.forwardRef<
   <hr
     ref={ref}
     role={decorative ? "none" : "separator"}
-    orientation={orientation}
     aria-orientation={orientation}
     className={cn(
       "border-t bg-border",

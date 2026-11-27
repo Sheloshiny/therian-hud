@@ -4,7 +4,9 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 export interface SwitchProps
-  extends React.InputHTMLAttributes<HTMLInputElement> {}
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange"> {
+  onCheckedChange?: (checked: boolean) => void
+}
 
 const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
   ({ className, checked, defaultChecked, onCheckedChange, ...props }, ref) => {

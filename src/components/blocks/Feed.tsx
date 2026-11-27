@@ -75,7 +75,7 @@ function useFeedTheme() {
   const dark = mode === "fetish"
   return {
     dark,
-    card: "border border-edge/10 bg-glass text-ink backdrop-blur-lg",
+    card: "border border-edge/10 bg-glass text-ink touch-pan-y backdrop-blur-sm md:backdrop-blur-lg",
     muted: "text-ink-muted",
     divider: "border-edge/10",
     field: "bg-glass-field border-edge/10 text-ink placeholder:text-ink-faint focus-visible:border-brand/60",

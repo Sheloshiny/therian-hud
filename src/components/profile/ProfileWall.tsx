@@ -21,7 +21,7 @@ const TABS: { id: ProfileTab; label: string; icon: typeof Images }[] = [
   { id: "card", label: "Mi Tarjeta Descubrir", icon: IdCard },
 ]
 
-const panel = "rounded-2xl border border-edge/10 bg-glass p-4 text-ink backdrop-blur-xl sm:p-5"
+const panel = "rounded-2xl border border-edge/10 bg-glass p-4 text-ink backdrop-blur-sm md:backdrop-blur-xl sm:p-5"
 const ago = (t: number) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "ahora" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d` }
 
 function Composer({ profile, onPost }: { profile: Profile; onPost: (p: Omit<WallPost, "id" | "at">) => void }) {
@@ -127,7 +127,7 @@ export function ProfileWall({ profile, extras, onExtras, tab, onTab }: Props) {
 
   return (
     <section className="space-y-4">
-      <div role="tablist" aria-label="Secciones del perfil" className="relative flex gap-1 overflow-x-auto rounded-2xl border border-edge/10 bg-glass p-1 backdrop-blur-xl">
+      <div role="tablist" aria-label="Secciones del perfil" className="relative flex gap-1 overflow-x-auto rounded-2xl border border-edge/10 bg-glass p-1 backdrop-blur-sm md:backdrop-blur-xl">
         {TABS.map((t, i) => (
           <button key={t.id} ref={(el) => { tabRefs.current[i] = el }} type="button" role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls="profile-panel" tabIndex={tab === t.id ? 0 : -1}
             onClick={() => onTab(t.id)} onKeyDown={(e) => onKey(e, i)}

@@ -8,7 +8,7 @@ export default function Terms() {
   const profile = useAuthStore((s) => s.profile);
   const back = user ? (profile ? "/app/feed" : "/onboarding/step/1") : "/";
   return (
-    <div className="min-h-screen bg-background text-foreground py-12 px-4 sm:px-8">
+    <div className="min-h-[100dvh] bg-background text-foreground py-12 px-4 sm:px-8">
       <div className="max-w-3xl mx-auto space-y-8">
         <div className="flex items-center justify-between">
           <Link to={back}>

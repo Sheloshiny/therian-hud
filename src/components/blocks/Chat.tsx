@@ -4,6 +4,7 @@ import * as React from "react"
 import { ArrowLeft, Send, Users, User } from "lucide-react"
 import { UserAvatar } from "@/components/blocks/UserAvatar"
 import { useAuthStore } from "@/store/useAuthStore"
+import { useChatUiStore } from "@/store/useChatUiStore"
 import { cn } from "@/lib/utils"
 
 type Status = "online" | "away" | "offline"
@@ -88,6 +89,13 @@ export function Chat() {
   const active = convs.find((c) => c.id === activeId) ?? null
   const list = convs.filter((c) => c.kind === tab)
 
+  // Avisa al dock móvil si hay una conversación abierta (para ocultarse y no chocar con el teclado).
+  const setConversationOpen = useChatUiStore((s) => s.setConversationOpen)
+  React.useEffect(() => {
+    setConversationOpen(activeId !== null)
+    return () => setConversationOpen(false)
+  }, [activeId, setConversationOpen])
+
   React.useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }) }, [active?.messages.length, activeId])
 
   const open = (id: string) => {
@@ -110,7 +118,7 @@ export function Chat() {
     }
   }
 
-  const shell = "border border-edge/10 bg-glass text-ink backdrop-blur-lg"
+  const shell = "border border-edge/10 bg-glass text-ink backdrop-blur-sm md:backdrop-blur-lg"
   const sub = "text-ink-muted"
   const line = "border-edge/10"
   const hover = "hover:bg-glass-hi"
@@ -128,7 +136,7 @@ export function Chat() {
             </button>
           ))}
         </div>
-        <ul className="min-h-0 flex-1 overflow-y-auto">
+        <ul className="min-h-0 flex-1 touch-pan-y overflow-y-auto">
           {list.map((c) => {
             const last = c.messages[c.messages.length - 1]
             return (
@@ -175,7 +183,7 @@ export function Chat() {
                 </p>
               </div>
             </header>
-            <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4" aria-live="polite">
+            <ul className="min-h-0 flex-1 touch-pan-y space-y-2 overflow-y-auto p-4" aria-live="polite">
               {active.messages.map((msg) => (
                 <li key={msg.id} className={cn("flex", msg.mine ? "justify-end" : "justify-start")}>
                   <div className={cn("max-w-[80%] rounded-2xl px-3.5 py-2 text-[15px]",

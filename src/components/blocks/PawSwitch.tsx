@@ -31,7 +31,7 @@ export function PawSwitch({ className, size = "md" }: PawSwitchProps) {
       onClick={toggleMode}
       style={{ width: px, height: px }}
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-[600ms]",
+        "relative inline-flex shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-500",
         on ? "border-brand bg-[#1E0536] text-brand shadow-[0_0_18px_rgb(var(--brand)/0.45)]" : "border-brand/40 bg-white text-brand",
         !canUseFetish && !on && "opacity-60",
         className,

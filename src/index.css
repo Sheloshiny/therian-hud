@@ -131,3 +131,93 @@
     }
   }
 }
+
+/* ── Rendimiento táctil ── */
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  button, a, [role="button"], [role="tab"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+}
+
+/* ── Dock flotante móvil (MobileGlassDock) ──
+   Cristal oscuro liviano; acento aguamarina en Modo Estándar y --brand (violeta) en +18. */
+@layer components {
+  .gdock {
+    --dock-accent: 94 234 212;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 6px;
+    border-radius: 9999px;
+    border: 1px solid rgb(255 255 255 / 0.15);
+    background: rgb(15 23 42 / 0.55);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 28px rgb(0 0 0 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.12);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  [data-theme="fetish"] .gdock {
+    --dock-accent: var(--brand);
+    background: rgb(12 6 22 / 0.65);
+  }
+  .gdock-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 48px;
+    border-radius: 9999px;
+    color: rgb(255 255 255 / 0.7);
+    transition: color 200ms ease, background-color 200ms ease;
+  }
+  .gdock-item[data-active="true"] {
+    color: rgb(var(--dock-accent));
+    background: rgb(var(--dock-accent) / 0.14);
+  }
+  .gdock-item:focus-visible { outline: 2px solid rgb(var(--dock-accent)); outline-offset: 1px; }
+  .gdock-glyph {
+    display: flex;
+    transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: transform;
+  }
+  .gdock-item[data-active="true"] .gdock-glyph { filter: drop-shadow(0 0 8px rgb(var(--dock-accent) / 0.65)); }
+  .gdock-dot {
+    position: absolute;
+    bottom: 4px;
+    width: 4px;
+    height: 4px;
+    border-radius: 9999px;
+    background: rgb(var(--dock-accent));
+    box-shadow: 0 0 8px rgb(var(--dock-accent) / 0.9);
+    opacity: 0;
+    transform: scale(0.4);
+    transition: opacity 200ms ease, transform 200ms ease;
+  }
+  .gdock-dot[data-on="true"] { opacity: 1; transform: scale(1); }
+  .gdock-tip {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 10px);
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    border-radius: 9999px;
+    border: 1px solid rgb(255 255 255 / 0.15);
+    background: rgb(15 23 42 / 0.8);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+  .gdock-tip[data-ready] { transition: opacity 150ms ease, transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), width 180ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .gdock-tip[data-on="true"] { opacity: 1; }
+}

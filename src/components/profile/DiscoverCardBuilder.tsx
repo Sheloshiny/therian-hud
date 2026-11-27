@@ -58,7 +58,7 @@ export function DiscoverCardBuilder({ profile, extras, onExtras }: { profile: Pr
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-      <form className="order-2 space-y-5 rounded-2xl border border-edge/10 bg-glass p-4 text-ink backdrop-blur-xl sm:p-5 lg:order-1" onSubmit={(e) => { e.preventDefault(); save() }}>
+      <form className="order-2 space-y-5 rounded-2xl border border-edge/10 bg-glass p-4 text-ink backdrop-blur-sm md:backdrop-blur-xl sm:p-5 lg:order-1" onSubmit={(e) => { e.preventDefault(); save() }}>
         <fieldset>
           <legend className="mb-2 text-sm font-semibold">Fotos de la tarjeta <span className="font-normal text-ink-muted">({card.photos.length}/{MAX_PHOTOS})</span></legend>
           <ul className="mb-3 grid grid-cols-5 gap-2">

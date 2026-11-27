@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { createPortal } from "react-dom"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { PawPrint } from "lucide-react"
 
@@ -11,6 +12,9 @@ export interface TransitionSpec {
   /** Duración visible en ms. */
   duration: number
 }
+
+const MOBILE_MS = 280
+const isMobile = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches
 
 /** Pasos de la navegación que muestran transición: [desde, hacia] → mensaje y duración. */
 export function transitionFor(from: string, to: string): Omit<TransitionSpec, "id"> | null {
@@ -29,21 +33,28 @@ export function transitionFor(from: string, to: string): Omit<TransitionSpec, "i
  */
 export function TransitionLoader({ spec, onDone }: { spec: TransitionSpec | null; onDone: () => void }) {
   const reduce = useReducedMotion()
+  // En celular la transición dura 250–300 ms.
+  const ms = spec ? (isMobile() ? Math.min(spec.duration, MOBILE_MS) : spec.duration) : 0
 
+  // Cada spec nuevo (id distinto) reinicia el temporizador, así que toques repetidos nunca lo dejan colgado.
+  // Seguro extra: pase lo que pase, el overlay se cierra a los `ms + 1000`.
   React.useEffect(() => {
     if (!spec) return
-    const t = window.setTimeout(onDone, spec.duration)
-    return () => window.clearTimeout(t)
-  }, [spec, onDone])
+    const t = window.setTimeout(onDone, ms)
+    const failsafe = window.setTimeout(onDone, ms + 1000)
+    return () => { window.clearTimeout(t); window.clearTimeout(failsafe) }
+  }, [spec, ms, onDone])
 
-  return (
+  if (typeof document === "undefined") return null
+  // Portal a <body>: ningún transform/backdrop-blur de un ancestro rompe su position: fixed.
+  return createPortal(
     <AnimatePresence>
       {spec && (
         <motion.div
           key="transition-loader"
           role="status"
           aria-live="polite"
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/40 backdrop-blur-xl"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/50 backdrop-blur-sm md:bg-slate-950/40 md:backdrop-blur-xl"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -70,12 +81,13 @@ export function TransitionLoader({ spec, onDone }: { spec: TransitionSpec | null
                 className="h-full rounded-full bg-gradient-to-r from-teal-200 via-cyan-200 to-teal-300"
                 initial={{ width: "0%" }}
                 animate={{ width: "100%" }}
-                transition={{ duration: spec.duration / 1000, ease: "linear" }}
+                transition={{ duration: ms / 1000, ease: "linear" }}
               />
             </div>
           </div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   )
 }

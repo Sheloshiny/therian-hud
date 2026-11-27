@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom"
 import { Navbar } from "@/components/blocks/Navbar"
+import { MobileGlassDock } from "@/components/layout/MobileGlassDock"
 import { AmbientBackground } from "@/components/blocks/AmbientBackground"
 import { usePrivacyMode } from "@/components/providers/PrivacyModeProvider"
 import { Toaster } from "@/components/ui/toaster"
@@ -36,6 +37,15 @@ function RequireProfile({ children }: { children: React.ReactElement }) {
   return profile ? children : <Navigate to="/onboarding/step/1" replace />
 }
 
+/** Lleva el scroll arriba en cada cambio de ruta (incluye los pasos del onboarding, que son rutas). */
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  React.useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" })
+  }, [pathname])
+  return null
+}
+
 export default function App() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -65,6 +75,7 @@ export default function App() {
 
   return (
     <>
+      <ScrollToTop />
       <Toaster />
       <TransitionLoader spec={transition} onDone={endTransition} />
       {(inApp || pathname.startsWith("/onboarding")) && <AmbientBackground fetish={mode === "fetish"} />}
@@ -94,6 +105,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </React.Suspense>
+      {inApp && user && profile && <MobileGlassDock />}
     </>
   )
 }

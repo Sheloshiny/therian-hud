@@ -21,7 +21,7 @@ const SECTIONS = ["feed", "discover", "chat", "search", "profile"] as const
 type SectionKey = (typeof SECTIONS)[number]
 
 function usePanel() {
-  return "rounded-2xl border border-edge/10 bg-glass p-5 text-ink backdrop-blur-lg"
+  return "rounded-2xl border border-edge/10 bg-glass p-5 text-ink backdrop-blur-sm touch-pan-y md:backdrop-blur-lg"
 }
 
 /* ── Discover ── */
@@ -152,8 +152,8 @@ function SearchView() {
   )
 }
 
-/** Muestra un skeleton breve (400-600 ms) cada vez que cambia la sección interna. */
-const SKELETON_MS = 500
+/** Muestra un skeleton breve (~250 ms) cada vez que cambia la sección interna. */
+const SKELETON_MS = 250
 function useSectionSkeleton(section: string | undefined) {
   const [loaded, setLoaded] = React.useState<string | undefined>()
   React.useEffect(() => {
@@ -179,7 +179,7 @@ export function Dashboard() {
   const key = section as SectionKey
 
   return (
-    <main className={cn("mx-auto space-y-4 px-4 py-6", key === "chat" ? "max-w-5xl" : key === "profile" ? "max-w-4xl" : "max-w-2xl", "text-ink")}>
+    <main className={cn("mx-auto space-y-4 px-4 pb-24 pt-6 md:pb-8", key === "chat" ? "max-w-5xl" : key === "profile" ? "max-w-4xl" : "max-w-2xl", "text-ink")}>
       <h1 className="sr-only">{profile.fursonaName}</h1>
       {skeleton && SKELETONS[key]}
       {!skeleton && key === "feed" && <Feed />}

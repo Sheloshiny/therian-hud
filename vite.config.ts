@@ -51,9 +51,9 @@ export default defineConfig({
     ],
   },
   server: {
-    port: 5173,
     host: true, // expone el servidor en la red local (celulares en el mismo Wi-Fi)
-    open: true,
+    port: 5173,
+    strictPort: true, // falla en vez de cambiar de puerto: la URL del celular no cambia
   },
   preview: {
     port: 4173,

@@ -90,13 +90,13 @@ export function Landing({ onLogin }: { onLogin: () => void }) {
   })
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-clip text-slate-900 selection:bg-teal-300/60">
+    <div className="relative flex min-h-[100dvh] flex-col overflow-x-clip text-slate-900 selection:bg-teal-300/60">
       {/* Fondo aguamarina claro con destellos difuminados (solo página pública) */}
       <div aria-hidden className="fixed inset-0 -z-10 bg-gradient-to-br from-teal-200 via-cyan-100 to-emerald-100" />
       <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute left-1/4 top-1/4 h-72 w-72 animate-pulse rounded-full bg-teal-300/40 blur-3xl" />
-        <div className="absolute right-1/4 top-3/4 h-96 w-96 animate-pulse rounded-full bg-sky-200/50 blur-3xl" />
-        <div className="absolute bottom-1/4 left-1/2 h-80 w-80 animate-pulse rounded-full bg-teal-300/40 blur-3xl" />
+        <div className="absolute left-1/4 top-1/4 hidden h-72 w-72 animate-pulse md:block rounded-full bg-teal-300/40 blur-3xl" />
+        <div className="absolute right-1/4 top-3/4 hidden h-96 w-96 animate-pulse md:block rounded-full bg-sky-200/50 blur-3xl" />
+        <div className="absolute bottom-1/4 left-1/2 hidden h-80 w-80 animate-pulse md:block rounded-full bg-teal-300/40 blur-3xl" />
       </div>
 
       <main className="flex-1 space-y-24 pb-24">

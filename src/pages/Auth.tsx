@@ -154,9 +154,9 @@ function NoiseCanvas() {
 function LightBackground({ still }: { still: boolean }) {
   return (
     <div aria-hidden className="absolute inset-0 overflow-hidden bg-gradient-to-br from-teal-200 via-cyan-100 to-emerald-100">
-      <motion.div className="absolute left-1/4 top-1/4 h-72 w-72 rounded-full bg-teal-300/40 blur-3xl" animate={still ? undefined : { opacity: [0.6, 1, 0.6] }} transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }} />
-      <motion.div className="absolute right-1/4 top-3/4 h-96 w-96 rounded-full bg-sky-200/50 blur-3xl" animate={still ? undefined : { opacity: [1, 0.6, 1] }} transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }} />
-      <div className="absolute bottom-1/4 left-1/2 h-80 w-80 rounded-full bg-fuchsia-200/40 blur-3xl" />
+      <motion.div className="absolute left-1/4 top-1/4 hidden h-72 w-72 rounded-full bg-teal-300/40 blur-3xl md:block" animate={still ? undefined : { opacity: [0.6, 1, 0.6] }} transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }} />
+      <motion.div className="absolute right-1/4 top-3/4 hidden h-96 w-96 rounded-full bg-sky-200/50 blur-3xl md:block" animate={still ? undefined : { opacity: [1, 0.6, 1] }} transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }} />
+      <div className="absolute bottom-1/4 left-1/2 hidden h-80 w-80 rounded-full bg-fuchsia-200/40 blur-3xl md:block" />
     </div>
   )
 }

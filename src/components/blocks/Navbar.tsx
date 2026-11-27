@@ -44,11 +44,11 @@ export function Navbar({ user, onLogout }: NavbarProps) {
 
   return (
     <nav className={cn(
-      "sticky top-0 z-40 w-full border-b backdrop-blur-md",
+      "sticky top-0 z-40 w-full border-b backdrop-blur-sm md:backdrop-blur-md",
       light
-        ? "border-white/80 bg-white/60 text-slate-900 shadow-[0_4px_24px_rgba(13,148,136,0.12)] backdrop-blur-xl"
+        ? "border-white/80 bg-white/60 text-slate-900 shadow-[0_4px_24px_rgba(13,148,136,0.12)] backdrop-blur-sm md:backdrop-blur-xl"
         : inApp
-          ? "border-white/10 bg-canvas/85 text-white backdrop-blur-xl"
+          ? "border-white/10 bg-canvas/85 text-white backdrop-blur-sm md:backdrop-blur-xl"
           : "border-white/20 bg-slate-900/30 text-white shadow-lg",
     )}>
       <div className={cn("flex items-center justify-between px-4 py-3", !inApp && "mx-auto max-w-7xl")}>
@@ -131,14 +131,14 @@ export function Navbar({ user, onLogout }: NavbarProps) {
         </div>
 
         {/* Botón menú móvil */}
-        <button
+        {!inApp && <button
           onClick={() => setMobileMenuOpen((p) => !p)}
           className={cn("md:hidden p-2 rounded-md transition-colors", light ? "text-slate-900 hover:bg-white/80" : inApp ? "text-white/70 hover:text-white hover:bg-white/10" : "text-white hover:bg-white/20")}
           aria-label="Abrir menú"
           aria-expanded={mobileMenuOpen}
         >
           <Menu size={22} />
-        </button>
+        </button>}
       </div>
 
       {/* Menú móvil */}

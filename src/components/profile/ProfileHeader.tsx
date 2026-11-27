@@ -38,7 +38,7 @@ export function ProfileHeader({ profile, extras, postCount, onExtras, onOpenCard
   const metric = "flex flex-col items-center rounded-xl px-4 py-2 text-center transition-colors hover:bg-edge/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
 
   return (
-    <header className="overflow-hidden rounded-2xl border border-edge/10 bg-glass text-ink backdrop-blur-xl">
+    <header className="overflow-hidden rounded-2xl border border-edge/10 bg-glass text-ink backdrop-blur-sm md:backdrop-blur-xl">
       <div className={cn("relative h-36 bg-gradient-to-r sm:h-44", extras.bannerKind === "gradient" && banner.cls)}>
         {extras.bannerKind === "image" && extras.bannerImage && <img src={extras.bannerImage} alt="" className="h-full w-full object-cover" />}
         <button type="button" onClick={() => setEditing(true)} aria-label="Cambiar portada" className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">

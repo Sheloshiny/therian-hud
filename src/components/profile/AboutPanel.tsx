@@ -6,7 +6,7 @@ import { inputCls } from "@/components/blocks/Field"
 import { GEAR, INTENTS, LIKES, SPECIES, type Profile } from "@/lib/profile"
 import type { ProfileExtras } from "@/store/useProfileExtrasStore"
 
-const box = "rounded-2xl border border-edge/10 bg-glass p-4 text-ink backdrop-blur-xl sm:p-5"
+const box = "rounded-2xl border border-edge/10 bg-glass p-4 text-ink backdrop-blur-sm md:backdrop-blur-xl sm:p-5"
 const chip = "inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-sm font-medium text-brand"
 
 function Block({ icon: Icon, title, children }: { icon: typeof Eye; title: string; children: React.ReactNode }) {

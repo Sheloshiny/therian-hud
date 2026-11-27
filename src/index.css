@@ -1,0 +1,133 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-primary: #EF4444;
+    --color-primary-hover: #DC2626;
+    --color-secondary: #06B6D4;
+    --color-accent: #FACC15;
+    --color-accent-2: #FB923C;
+    --color-accent-3: #A3E635;
+    --color-accent-4: #F472B6;
+    --color-accent-5: #C084FC;
+    --color-bg: linear-gradient(135deg, #EF4444 0%, #06B6D4 50%, #FACC15 100%);
+    --color-surface: rgba(255,255,255,0.85);
+    --color-surface-elev: rgba(255,255,255,0.92);
+    --color-text: #111827;
+    --color-text-secondary: #4B5563;
+    --color-text-muted: #9CA3AF;
+    --color-border: #E5E7EB;
+    --color-error: #EF4444;
+    --color-success: #A3E635;
+    --color-warning: #FB923C;
+    --color-focus: #06B6D4;
+    --gradient-hero: linear-gradient(135deg, #EF4444 0%, #06B6D4 50%, #FACC15 100%);
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-xl: 12px;
+    --transition-theme: 600ms ease;
+    --font-display: "Fredoka One", "Baloo 2", system-ui, sans-serif;
+    --font-ui: "Inter", "DM Sans", system-ui, sans-serif;
+  }
+
+  /* ── Tokens semánticos del tema (canales RGB para soportar alpha: bg-edge/10) ──
+     Estándar: claro, acentos aguamarina oscuro (teal-700).
+     +18 (fetish): negro violáceo profundo, acentos violeta y carmesí. */
+  :root {
+    --ink: 15 23 42;
+    --ink-soft: 51 65 85;
+    --ink-muted: 71 85 105;
+    --ink-faint: 100 116 139;
+    --edge: 15 23 42;
+    --brand: 15 118 110;
+    --brand-strong: 17 94 89;
+    --brand-2: 14 116 144;
+    --danger: 220 38 38;
+    --warn: 180 83 9;
+    --love: 225 29 72;
+    --on-brand: 255 255 255;
+    --glass: rgba(255, 255, 255, 0.6);
+    --glass-field: rgba(255, 255, 255, 0.6);
+    --glass-hi: rgba(255, 255, 255, 0.8);
+    --glass-pop: rgba(255, 255, 255, 0.95);
+    --canvas: #ccfbf1;
+    --cta-a: 15 118 110;
+    --cta-b: 14 116 144;
+    --ring-surface: #ffffff;
+  }
+
+  [data-theme="fetish"] {
+    --ink: 250 245 255;
+    --ink-soft: 233 226 247;
+    --ink-muted: 190 178 212;
+    --ink-faint: 144 130 170;
+    --edge: 216 180 254;
+    --brand: 196 181 253;
+    --brand-strong: 167 139 250;
+    --brand-2: 251 113 133;
+    --danger: 252 165 165;
+    --warn: 253 224 71;
+    --love: 251 113 133;
+    --on-brand: 24 6 40;
+    --glass: rgba(196, 160, 255, 0.055);
+    --glass-field: rgba(196, 160, 255, 0.075);
+    --glass-hi: rgba(196, 160, 255, 0.12);
+    --glass-pop: rgba(12, 6, 22, 0.96);
+    --canvas: #05020a;
+    --cta-a: 124 58 237;
+    --cta-b: 190 18 60;
+    --ring-surface: #05020a;
+
+    --color-primary: #A855F7;
+    --color-primary-hover: #9333EA;
+    --color-secondary: #F43F5E;
+    --color-accent: #FB7185;
+    --color-accent-2: #BE123C;
+    --color-bg: #05020A;
+    --color-surface: #120A1F;
+    --color-surface-elev: #1B1030;
+    --color-text: #FAF5FF;
+    --color-text-secondary: #BEB2D4;
+    --color-text-muted: #9082AA;
+    --color-border: #3B2A5A;
+    --color-error: #FCA5A5;
+    --color-success: #4ADE80;
+    --color-warning: #FDE047;
+    --color-focus: #C4B5FD;
+    --gradient-hero: linear-gradient(135deg, #05020A 0%, #4C0519 50%, #7C3AED 100%);
+  }
+
+  [data-theme="fetish"] body {
+    background-color: var(--canvas);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    /* Base sólida (sin arcoíris): coincide con AmbientBackground para evitar flashes y parpadeo. */
+    background-color: var(--canvas);
+    color: var(--color-text);
+    font-family: var(--font-ui);
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

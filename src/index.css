@@ -1,0 +1,59 @@
+@import '@fontsource-variable/space-grotesk';
+@import 'tailwindcss';
+
+/* Tokens tomados de docs/_referencias/_referencia_figma (neobrutalismo: amarillo, magenta #da1e7c, negro, Space Grotesk) */
+:root {
+  --accent: #da1e7c;
+  --paper: #ffe600;
+}
+/* Modo Patita +18: cambia sutilmente el acento (burdeos de la referencia) */
+:root[data-modo='patita'] {
+  --accent: #8b2252;
+  --paper: #ffd23f;
+}
+
+@theme inline {
+  --font-sans: 'Space Grotesk Variable', system-ui, sans-serif;
+  --color-accent: var(--accent);
+  --color-paper: var(--paper);
+  --color-ink: #000000;
+  --color-soft: #424242;
+  --color-cian: #22d3ee;
+  --color-lima: #a3e635;
+  --color-naranja: #fb923c;
+  --color-lila: #c084fc;
+  --color-peligro: #dc2626;
+  --shadow-nb: 3px 3px 0 0 #000;
+  --shadow-nb-lg: 5px 5px 0 0 #000;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: #000;
+  background: var(--paper);
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  cursor: pointer;
+  font: inherit;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+:focus-visible {
+  outline: 3px solid #000;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

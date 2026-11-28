@@ -1,0 +1,1179 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #ffffff;
+  --foreground: oklch(0.145 0 0);
+  --card: #ffffff;
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: #030213;
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.95 0.0058 264.53);
+  --secondary-foreground: #030213;
+  --muted: #ececf0;
+  --muted-foreground: #717182;
+  --accent: #e9ebef;
+  --accent-foreground: #030213;
+  --destructive: #d4183d;
+  --destructive-foreground: #ffffff;
+  --border: rgba(0, 0, 0, 0.1);
+  --input: transparent;
+  --input-background: #f3f3f5;
+  --switch-background: #cbced4;
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: #030213;
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+  
+  /* Text size variables */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  
+  /* Font weight variables */
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.145 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.145 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.985 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.396 0.141 25.723);
+  --destructive-foreground: oklch(0.637 0.237 25.331);
+  --border: oklch(0.269 0 0);
+  --input: oklch(0.269 0 0);
+  --ring: oklch(0.439 0 0);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(0.269 0 0);
+  --sidebar-ring: oklch(0.439 0 0);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-input-background: var(--input-background);
+  --color-switch-background: var(--switch-background);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/**
+ * Base typography with fixed text size variables
+ */
+@layer base {
+  :where(:not(:has([class*=" text-"]), :not(:has([class^="text-"])))) {
+    h1 {
+      font-size: var(--text-2xl);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    h2 {
+      font-size: var(--text-xl);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    h3 {
+      font-size: var(--text-lg);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    h4 {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    p {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-normal);
+      line-height: 1.5;
+    }
+
+    label {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    button {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    input {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-normal);
+      line-height: 1.5;
+    }
+  }
+}
+
+html {
+  font-size: 16px;
+}
+
+/* Play All button animations for first-time user guidance */
+@keyframes pulse-primary {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(218, 30, 124, 0.8), 0 0 0 0 rgba(255, 255, 255, 0.6);
+    transform: scale(1) rotate(0deg);
+    filter: brightness(1) saturate(1);
+  }
+  25% {
+    transform: scale(1.08) rotate(-2deg);
+    filter: brightness(1.15) saturate(1.2);
+  }
+  50% {
+    box-shadow: 0 0 0 15px rgba(218, 30, 124, 0), 0 0 20px 5px rgba(255, 255, 255, 0.3);
+    transform: scale(1.12) rotate(0deg);
+    filter: brightness(1.3) saturate(1.4);
+  }
+  75% {
+    transform: scale(1.08) rotate(2deg);
+    filter: brightness(1.15) saturate(1.2);
+  }
+}
+
+@keyframes dramatic-wobble {
+  0%, 100% {
+    transform: translateX(0) translateY(0) rotate(0deg);
+  }
+  12% {
+    transform: translateX(-4px) translateY(-2px) rotate(-2deg);
+  }
+  25% {
+    transform: translateX(4px) translateY(2px) rotate(2deg);
+  }
+  37% {
+    transform: translateX(-3px) translateY(-1px) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateX(3px) translateY(1px) rotate(1.5deg);
+  }
+  62% {
+    transform: translateX(-2px) translateY(-0.5px) rotate(-1deg);
+  }
+  75% {
+    transform: translateX(2px) translateY(0.5px) rotate(1deg);
+  }
+  87% {
+    transform: translateX(-1px) translateY(-0.25px) rotate(-0.5deg);
+  }
+}
+
+@keyframes glow-pulse {
+  0%, 100% {
+    box-shadow: 0 0 5px rgba(218, 30, 124, 0.5), 0 0 10px rgba(218, 30, 124, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(218, 30, 124, 0.8), 0 0 35px rgba(218, 30, 124, 0.6), 0 0 50px rgba(255, 255, 255, 0.4);
+  }
+}
+
+.play-all-intro {
+  animation: pulse-primary 1.5s ease-in-out infinite, dramatic-wobble 2.5s ease-in-out infinite, glow-pulse 1.8s ease-in-out infinite;
+  position: relative;
+  z-index: 10;
+}
+
+.play-all-intro::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  right: -3px;
+  bottom: -3px;
+  background: linear-gradient(45deg, rgba(218, 30, 124, 0.3), rgba(255, 255, 255, 0.2), rgba(218, 30, 124, 0.3));
+  border-radius: inherit;
+  z-index: -1;
+  animation: rotating-glow 3s linear infinite;
+  filter: blur(4px);
+}
+
+@keyframes rotating-glow {
+  0% {
+    transform: rotate(0deg);
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(360deg);
+    opacity: 0.6;
+  }
+}
+
+/* Neobrutalism style enhancements */
+.neo-brutal-element {
+  border: 4px solid #000000;
+  box-shadow: 4px 4px 0px 0px #000000;
+  transition: all 0.2s ease-out;
+}
+
+.neo-brutal-element:hover {
+  box-shadow: 6px 6px 0px 0px #000000;
+}
+
+.neo-brutal-element:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px 0px #000000;
+}
+
+/* Club mode background animations */
+@keyframes club-pulse {
+  0% { 
+    background: radial-gradient(circle at center, #1a1a1a 0%, #0f0f0f 30%, #000000 70%);
+  }
+  20% {
+    background: radial-gradient(circle at 20% 80%, #2a2a2a 0%, #1a1a1a 25%, #0f0f0f 50%, #000000 80%);
+  }
+  40% { 
+    background: radial-gradient(circle at 80% 20%, #333333 0%, #222222 15%, #1a1a1a 35%, #000000 70%);
+  }
+  60% {
+    background: radial-gradient(circle at 60% 60%, #2a2a2a 0%, #1a1a1a 25%, #0f0f0f 50%, #000000 80%);
+  }
+  80% {
+    background: radial-gradient(circle at 40% 20%, #333333 0%, #222222 20%, #1a1a1a 40%, #000000 75%);
+  }
+  100% { 
+    background: radial-gradient(circle at center, #1a1a1a 0%, #0f0f0f 30%, #000000 70%);
+  }
+}
+
+@keyframes subtle-bg-pulse {
+  0% { 
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  50% { 
+    opacity: 1;
+    transform: scale(1.002);
+  }
+  100% { 
+    opacity: 0.95;
+    transform: scale(1);
+  }
+}
+
+.club-mode-background {
+  background: radial-gradient(circle at center, #1a1a1a 0%, #0f0f0f 30%, #000000 70%);
+  animation: club-pulse 6s ease-in-out infinite, subtle-bg-pulse 3s ease-in-out infinite;
+  position: relative;
+}
+
+.club-mode-background::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(circle at 30% 30%, rgba(26, 26, 26, 0.3) 0%, transparent 50%),
+              radial-gradient(circle at 70% 70%, rgba(51, 51, 51, 0.2) 0%, transparent 40%),
+              radial-gradient(circle at 50% 90%, rgba(26, 26, 26, 0.4) 0%, transparent 30%);
+  animation: subtle-bg-pulse 4s ease-in-out infinite reverse;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Disco Ball Animations */
+.disco-ball-container {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%) translateY(-100%);
+  z-index: 20;
+  pointer-events: none;
+  width: 120px;
+  height: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.disco-ball-chain {
+  width: 2px;
+  height: 20px;
+  background: linear-gradient(to bottom, #666, #999, #666);
+  margin-bottom: 0;
+  border-radius: 1px;
+  box-shadow: 0 0 2px rgba(255, 255, 255, 0.3);
+}
+
+.disco-ball-gif {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 50%;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+  background: transparent;
+  transition: all 0.3s ease-in-out;
+}
+
+/* Enhanced disco ball visibility in club mode */
+.club-mode-background .disco-ball-gif {
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5)) brightness(1.1) contrast(1.2) saturate(1.3);
+  box-shadow: 
+    0 0 20px rgba(255, 255, 255, 0.1),
+    inset 0 0 30px rgba(255, 255, 255, 0.1);
+}
+
+/* Normal mode disco ball */
+:not(.club-mode-background) .disco-ball-gif {
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4)) brightness(0.95) contrast(1.05);
+  box-shadow: 
+    0 0 15px rgba(255, 255, 255, 0.05),
+    inset 0 0 20px rgba(255, 255, 255, 0.05);
+}
+
+/* Light projections scattered around the screen */
+.disco-projections {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.projection {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle, 
+    rgba(255, 255, 255, 0.6) 0%, 
+    rgba(255, 255, 255, 0.3) 40%, 
+    transparent 70%
+  );
+  filter: blur(2px);
+}
+
+.projection-1 {
+  top: 15%;
+  left: 20%;
+  width: 25px;
+  height: 25px;
+}
+
+.projection-2 {
+  top: 60%;
+  right: 15%;
+  width: 35px;
+  height: 35px;
+}
+
+.projection-3 {
+  bottom: 25%;
+  left: 30%;
+  width: 20px;
+  height: 20px;
+}
+
+.projection-4 {
+  top: 30%;
+  left: 70%;
+  width: 28px;
+  height: 28px;
+}
+
+.projection-5 {
+  bottom: 40%;
+  right: 25%;
+  width: 22px;
+  height: 22px;
+}
+
+.projection-6 {
+  top: 70%;
+  left: 60%;
+  width: 32px;
+  height: 32px;
+}
+
+/* Disco Ball Animation Keyframes */
+@keyframes disco-ball-slide-in {
+  0% {
+    transform: translateX(-50%) translateY(-100%);
+    opacity: 0;
+  }
+  60% {
+    transform: translateX(-50%) translateY(8%);
+    opacity: 1;
+  }
+  80% {
+    transform: translateX(-50%) translateY(3%);
+  }
+  100% {
+    transform: translateX(-50%) translateY(5%);
+    opacity: 1;
+  }
+}
+
+@keyframes disco-ball-slide-out {
+  0% {
+    transform: translateX(-50%) translateY(5%);
+    opacity: 1;
+  }
+  20% {
+    transform: translateX(-50%) translateY(8%);
+  }
+  100% {
+    transform: translateX(-50%) translateY(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes disco-ball-sway {
+  0% {
+    transform: rotate(-1deg);
+  }
+  50% {
+    transform: rotate(1deg);
+  }
+  100% {
+    transform: rotate(-1deg);
+  }
+}
+
+
+
+@keyframes chain-sway {
+  0% {
+    transform: rotate(-1deg);
+    transform-origin: top center;
+  }
+  50% {
+    transform: rotate(1deg);
+    transform-origin: top center;
+  }
+  100% {
+    transform: rotate(-1deg);
+    transform-origin: top center;
+  }
+}
+
+@keyframes disco-sparkle {
+  0% {
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3)) brightness(1) saturate(1) contrast(1);
+  }
+  25% {
+    filter: drop-shadow(0 4px 12px rgba(255, 255, 255, 0.3)) brightness(1.15) saturate(1.2) contrast(1.1);
+  }
+  50% {
+    filter: drop-shadow(0 4px 16px rgba(255, 255, 255, 0.4)) brightness(1.25) saturate(1.3) contrast(1.15);
+  }
+  75% {
+    filter: drop-shadow(0 4px 12px rgba(255, 255, 255, 0.3)) brightness(1.15) saturate(1.2) contrast(1.1);
+  }
+  100% {
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3)) brightness(1) saturate(1) contrast(1);
+  }
+}
+
+@keyframes projection-flicker {
+  0% { 
+    opacity: 0.2; 
+    transform: scale(0.8);
+  }
+  25% { 
+    opacity: 0.8; 
+    transform: scale(1.2);
+  }
+  50% { 
+    opacity: 0.5; 
+    transform: scale(1);
+  }
+  75% { 
+    opacity: 0.9; 
+    transform: scale(1.1);
+  }
+  100% { 
+    opacity: 0.3; 
+    transform: scale(0.9);
+  }
+}
+
+@keyframes projection-move {
+  0% { 
+    transform: translate(0, 0) scale(0.8);
+  }
+  25% { 
+    transform: translate(10px, -5px) scale(1.2);
+  }
+  50% { 
+    transform: translate(-5px, 8px) scale(1);
+  }
+  75% { 
+    transform: translate(8px, 3px) scale(1.1);
+  }
+  100% { 
+    transform: translate(0, 0) scale(0.9);
+  }
+}
+
+/* Active state animations */
+.disco-ball-active {
+  animation: disco-ball-slide-in 1.5s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards;
+}
+
+.disco-ball-active .disco-ball-chain {
+  animation: chain-sway 4s ease-in-out infinite 1.5s;
+}
+
+.disco-ball-active .disco-ball-gif {
+  animation: disco-ball-sway 4s ease-in-out infinite 1.5s, disco-sparkle 2s ease-in-out infinite;
+}
+
+.disco-ball-active .projection {
+  animation: projection-flicker 2s ease-in-out infinite, projection-move 4s ease-in-out infinite;
+}
+
+.disco-ball-active .projection-1 {
+  animation-delay: 0s, 0.5s;
+}
+
+.disco-ball-active .projection-2 {
+  animation-delay: 0.3s, 1s;
+}
+
+.disco-ball-active .projection-3 {
+  animation-delay: 0.6s, 1.5s;
+}
+
+.disco-ball-active .projection-4 {
+  animation-delay: 0.9s, 0.2s;
+}
+
+.disco-ball-active .projection-5 {
+  animation-delay: 1.2s, 0.8s;
+}
+
+.disco-ball-active .projection-6 {
+  animation-delay: 1.5s, 1.2s;
+}
+
+/* Club mode enhancements */
+.club-mode-background .disco-ball-active .disco-ball-gif {
+  animation: disco-ball-sway 4s ease-in-out infinite 1.5s, disco-sparkle 1s ease-in-out infinite;
+}
+
+.club-mode-background .disco-ball-active .projection {
+  animation: projection-flicker 1s ease-in-out infinite, projection-move 2s ease-in-out infinite;
+}
+
+.disco-ball-inactive {
+  animation: disco-ball-slide-out 1.2s ease-in forwards;
+}
+
+/* Enhanced glow effects for the disco ball */
+.disco-ball-active .disco-ball-container {
+  filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.1));
+}
+
+.club-mode-background .disco-ball-active {
+  filter: drop-shadow(0 0 25px rgba(255, 255, 255, 0.2));
+  animation: disco-ball-slide-in 1.5s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards, disco-glow-pulse 3s ease-in-out infinite 2s;
+}
+
+@keyframes disco-glow-pulse {
+  0% {
+    filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.2));
+  }
+  50% {
+    filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.4)) drop-shadow(0 0 50px rgba(255, 255, 255, 0.1));
+  }
+  100% {
+    filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.2));
+  }
+}
+
+/* Enhanced projections in club mode */
+.club-mode-background .projection {
+  background: radial-gradient(
+    circle, 
+    rgba(255, 255, 255, 0.8) 0%, 
+    rgba(255, 255, 255, 0.5) 40%, 
+    transparent 70%
+  );
+  filter: blur(1px);
+}
+
+/* Light beams emanating from disco ball */
+.disco-light-beams {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 120px;
+  height: 120px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 21;
+}
+
+.light-beam {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 300px;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(255, 255, 255, 0.6) 20%,
+    rgba(255, 255, 255, 0.3) 60%,
+    transparent 100%
+  );
+  transform-origin: top center;
+  transform: translate(-50%, -50%) rotate(var(--beam-angle)) translateY(-60px);
+  animation: light-beam-rotate 8s linear infinite var(--beam-delay), light-beam-pulse 2s ease-in-out infinite var(--beam-delay);
+  filter: blur(1px);
+  opacity: 0.7;
+}
+
+/* Scattered disco reflections around the screen */
+.disco-reflections {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 16;
+}
+
+.disco-reflection {
+  position: absolute;
+  left: var(--reflection-x);
+  top: var(--reflection-y);
+  width: 8px;
+  height: 40px;
+  background: linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(255, 255, 255, 0.4) 50%,
+    transparent 100%
+  );
+  border-radius: 50%;
+  transform-origin: center center;
+  animation: reflection-dance 3s ease-in-out infinite var(--reflection-delay);
+  filter: blur(0.5px);
+}
+
+/* Different reflection types for variety */
+.reflection-1, .reflection-4, .reflection-7, .reflection-10 {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(255, 255, 255, 0.5) 30%,
+    transparent 70%
+  );
+  width: 6px;
+  height: 30px;
+}
+
+.reflection-2, .reflection-5, .reflection-8, .reflection-11 {
+  background: radial-gradient(
+    ellipse,
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(255, 255, 255, 0.3) 60%,
+    transparent 100%
+  );
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.reflection-3, .reflection-6, .reflection-9, .reflection-12 {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(255, 255, 255, 0.7) 50%,
+    transparent 100%
+  );
+  width: 20px;
+  height: 2px;
+  border-radius: 1px;
+}
+
+/* Mirror sparkles on the disco ball itself */
+.mirror-sparkles {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 120px;
+  height: 120px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 22;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.mirror-sparkle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 1) 0%, transparent 70%);
+  border-radius: 50%;
+  animation: mirror-twinkle 2s ease-in-out infinite var(--sparkle-delay);
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.8));
+}
+
+.sparkle-1 { top: 20%; left: 30%; }
+.sparkle-2 { top: 40%; right: 25%; }
+.sparkle-3 { bottom: 30%; left: 20%; }
+.sparkle-4 { top: 60%; left: 70%; }
+.sparkle-5 { bottom: 20%; right: 30%; }
+.sparkle-6 { top: 25%; left: 60%; }
+
+/* Reflection animation keyframes */
+@keyframes light-beam-rotate {
+  0% {
+    transform: translate(-50%, -50%) rotate(var(--beam-angle)) translateY(-60px);
+    opacity: 0.7;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate(-50%, -50%) rotate(calc(var(--beam-angle) + 90deg)) translateY(-60px);
+    opacity: 0.5;
+  }
+  75% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(calc(var(--beam-angle) + 180deg)) translateY(-60px);
+    opacity: 0.7;
+  }
+}
+
+@keyframes light-beam-pulse {
+  0% {
+    filter: blur(1px) brightness(1);
+    width: 2px;
+  }
+  50% {
+    filter: blur(2px) brightness(1.5);
+    width: 3px;
+  }
+  100% {
+    filter: blur(1px) brightness(1);
+    width: 2px;
+  }
+}
+
+@keyframes reflection-dance {
+  0% {
+    opacity: 0.3;
+    transform: rotate(0deg) scale(0.8);
+  }
+  25% {
+    opacity: 0.8;
+    transform: rotate(90deg) scale(1.2);
+  }
+  50% {
+    opacity: 0.6;
+    transform: rotate(180deg) scale(1);
+  }
+  75% {
+    opacity: 0.9;
+    transform: rotate(270deg) scale(1.1);
+  }
+  100% {
+    opacity: 0.4;
+    transform: rotate(360deg) scale(0.9);
+  }
+}
+
+@keyframes mirror-twinkle {
+  0% {
+    opacity: 0.3;
+    transform: scale(0.5);
+    filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.5));
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.5);
+    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 1));
+  }
+  100% {
+    opacity: 0.3;
+    transform: scale(0.5);
+    filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.5));
+  }
+}
+
+/* Club mode enhanced reflection effects */
+.club-mode-background .light-beam {
+  opacity: 1;
+  animation: light-beam-rotate 4s linear infinite var(--beam-delay), light-beam-pulse 1s ease-in-out infinite var(--beam-delay);
+}
+
+.club-mode-background .disco-reflection {
+  animation: reflection-dance 1.5s ease-in-out infinite var(--reflection-delay);
+  filter: blur(0.3px) brightness(1.2);
+}
+
+.club-mode-background .mirror-sparkle {
+  animation: mirror-twinkle 1s ease-in-out infinite var(--sparkle-delay);
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 1));
+}
+
+/* Sweeping light beams across the entire screen */
+.disco-sweeps {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 14;
+}
+
+.light-sweep {
+  position: absolute;
+  top: 0;
+  left: -100px;
+  width: 100px;
+  height: 100vh;
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(255, 255, 255, 0.1) 30%,
+    rgba(255, 255, 255, 0.3) 50%,
+    rgba(255, 255, 255, 0.1) 70%,
+    transparent 100%
+  );
+  transform: skewX(-15deg);
+  animation: light-sweep-across 8s ease-in-out infinite var(--sweep-delay);
+  filter: blur(2px);
+}
+
+.sweep-1 {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(255, 255, 255, 0.15) 30%,
+    rgba(255, 255, 255, 0.35) 50%,
+    rgba(255, 255, 255, 0.15) 70%,
+    transparent 100%
+  );
+}
+
+.sweep-2 {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 30%,
+    rgba(255, 255, 255, 0.2) 50%,
+    rgba(255, 255, 255, 0.08) 70%,
+    transparent 100%
+  );
+  width: 150px;
+}
+
+.sweep-3 {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(255, 255, 255, 0.12) 30%,
+    rgba(255, 255, 255, 0.25) 50%,
+    rgba(255, 255, 255, 0.12) 70%,
+    transparent 100%
+  );
+  width: 80px;
+}
+
+.sweep-4 {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(255, 255, 255, 0.06) 30%,
+    rgba(255, 255, 255, 0.18) 50%,
+    rgba(255, 255, 255, 0.06) 70%,
+    transparent 100%
+  );
+  width: 120px;
+}
+
+@keyframes light-sweep-across {
+  0% {
+    transform: translateX(calc(-200px * var(--sweep-direction))) skewX(calc(-15deg * var(--sweep-direction)));
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(calc(100vw * var(--sweep-direction) + 200px * var(--sweep-direction))) skewX(calc(-15deg * var(--sweep-direction)));
+    opacity: 0;
+  }
+}
+
+/* Enhanced sweeping effects in club mode */
+.club-mode-background .light-sweep {
+  animation: light-sweep-across 5s ease-in-out infinite var(--sweep-delay);
+  filter: blur(1px) brightness(1.3);
+}
+
+.club-mode-background .sweep-1 {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(255, 255, 255, 0.25) 30%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(255, 255, 255, 0.25) 70%,
+    transparent 100%
+  );
+}
+
+.club-mode-background .sweep-2 {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(255, 255, 255, 0.15) 30%,
+    rgba(255, 255, 255, 0.35) 50%,
+    rgba(255, 255, 255, 0.15) 70%,
+    transparent 100%
+  );
+}
+
+/* Nightclub particle animations */
+@keyframes flash {
+  0% { 
+    opacity: 0.1; 
+    transform: scale(0.95);
+  }
+  50% { 
+    opacity: 0.4; 
+    transform: scale(1.05);
+  }
+  100% { 
+    opacity: 0.2;
+    transform: scale(1);
+  }
+}
+
+@keyframes sparkle {
+  0% { 
+    opacity: 0.5;
+    transform: scale(0.6) rotate(0deg);
+    filter: brightness(1) blur(0px);
+  }
+  25% {
+    opacity: 0.8;
+    transform: scale(1.3) rotate(90deg);
+    filter: brightness(1.5) blur(1px);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.5) rotate(180deg);
+    filter: brightness(2) blur(0px);
+  }
+  75% {
+    opacity: 0.9;
+    transform: scale(1.2) rotate(270deg);
+    filter: brightness(1.8) blur(1px);
+  }
+  100% { 
+    opacity: 0.6;
+    transform: scale(0.8) rotate(360deg);
+    filter: brightness(1.2) blur(0px);
+  }
+}
+
+@keyframes strobe {
+  0% { 
+    opacity: 0;
+    transform: scaleY(0.3) scaleX(0.8);
+    filter: brightness(1);
+  }
+  25% {
+    opacity: 0.6;
+    transform: scaleY(1.2) scaleX(1.1);
+    filter: brightness(2);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scaleY(1.5) scaleX(1.2);
+    filter: brightness(2.5);
+  }
+  75% {
+    opacity: 0.4;
+    transform: scaleY(1.1) scaleX(0.9);
+    filter: brightness(1.5);
+  }
+  100% { 
+    opacity: 0.2;
+    transform: scaleY(0.8) scaleX(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes laser-sweep {
+  0% { 
+    transform: translateX(-100%) rotate(0deg);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(2);
+  }
+  100% { 
+    transform: translateX(100vw) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+@keyframes pulsing-glow {
+  0% { 
+    box-shadow: 0 0 5px currentColor;
+    filter: brightness(1);
+  }
+  50% { 
+    box-shadow: 0 0 30px currentColor, 0 0 60px currentColor;
+    filter: brightness(2);
+  }
+  100% { 
+    box-shadow: 0 0 10px currentColor;
+    filter: brightness(1.2);
+  }
+}
+
+/* Responsive adjustments for smaller viewports */
+@media (max-height: 768px) {
+  .youtube-frame {
+    height: 160px !important;
+  }
+  
+  .channel-container {
+    padding: 8px !important;
+  }
+  
+  .mixer-controls {
+    padding: 8px !important;
+    gap: 8px !important;
+  }
+  
+  .header-title {
+    font-size: 24px !important;
+    line-height: 28px !important;
+  }
+  
+  .header-subtitle {
+    font-size: 13px !important;
+    line-height: 17px !important;
+  }
+}
+
+@media (max-width: 1200px) {
+  .channel-gap {
+    gap: 8px !important;
+  }
+  
+  .main-gap {
+    gap: 12px !important;
+  }
+  
+  .dj-controls-width {
+    width: 180px !important;
+  }
+}

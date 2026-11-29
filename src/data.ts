@@ -1,4 +1,5 @@
 export type Alcance = 'zona' | 'global'
+export type Rol = 'user' | 'admin'
 
 export interface Therian {
   id: string
@@ -19,7 +20,7 @@ export interface User {
   nombre: string
   edad: number
   esTherian: boolean
-  rol: 'user' | 'admin'
+  rol: Rol
   fobico: boolean
   patita: boolean
   alcance: Alcance
@@ -47,20 +48,14 @@ export interface Perfil {
   color: string
 }
 
-export interface Propuesta {
-  lugar: string
-  fecha: string
-  hora: string
-  confirmados: string[]
-}
-
 export interface Mensaje {
   id: string
   autor: string
   autorId?: string
   autorFobico?: boolean
   texto: string
-  propuesta?: Propuesta
+  /** Tarjeta de encuentro presencial insertada en el chat (REQ-04). */
+  presencialId?: string
 }
 
 export interface Sala {
@@ -72,34 +67,95 @@ export interface Sala {
   mensajes: Mensaje[]
 }
 
-export interface Virtual {
+/** Campos comunes a toda publicación del feed. */
+interface PublicacionBase {
   id: string
+  creadorId: string
+  creador: string
+  privado: boolean
+  ts: number
+}
+
+export interface Virtual extends PublicacionBase {
+  tipo: 'virtual'
   titulo: string
   modalidad: 'Amoroso' | 'Manada / Amigos'
   actividades: string[]
   cuando: string
-  creador: string
   miembros: string[]
 }
 
-export interface Perdido {
+export type Respuesta = 'asistire' | 'tal-vez' | 'no-puedo'
+
+export interface Presencial extends PublicacionBase {
+  tipo: 'presencial'
+  titulo: string
+  lugar: string
+  ciudad: string
+  fecha: string
+  hora: string
+  rsvp: Record<string, { nombre: string; resp: Respuesta }>
+}
+
+export type PublicacionEncuentro = Virtual | Presencial
+
+export type EstadoPerdido = 'Perdido' | 'Avistado' | 'Encontrado'
+
+export interface ComentarioPerdido {
   id: string
+  autorId: string
+  autor: string
+  texto: string
+}
+
+export interface AlertaTherianPerdido extends PublicacionBase {
+  tipo: 'perdido'
   nombre: string
   descripcion: string
   zona: string
   recompensa: string
-  estado: 'Perdido' | 'Encontrado'
-  reportaId: string
-  reportaNombre: string
+  estado: EstadoPerdido
   reportaRol: 'Dueño' | 'Amigo'
+  comentarios: ComentarioPerdido[]
+}
+
+export type Publicacion = PublicacionEncuentro | AlertaTherianPerdido
+
+export type TipoNotificacion = 'encuentro' | 'match' | 'mensaje' | 'perdido' | 'rsvp' | 'moderacion'
+
+export interface Notificacion {
+  id: string
+  /** Destinatario puntual o '*' para difusión. */
+  para: string
+  excluirId?: string
+  soloTherian?: boolean
+  soloPrivado?: boolean
+  tipo: TipoNotificacion
+  texto: string
+  ts: number
+  leidaPor: string[]
+}
+
+export interface RegistroAuditoria {
+  id: string
+  ts: number
+  autorId: string
+  autor: string
+  contexto: string
+  extracto: string
 }
 
 export interface DB {
   users: User[]
   salas: Sala[]
   virtuales: Virtual[]
-  perdidos: Perdido[]
+  presenciales: Presencial[]
+  perdidos: AlertaTherianPerdido[]
   vistos: Record<string, string[]>
+  notificaciones: Notificacion[]
+  palabrasProhibidas: string[]
+  auditoria: RegistroAuditoria[]
+  oscuro: boolean
 }
 
 export const ESPECIES = [
@@ -130,22 +186,16 @@ export function distanciaKm(a: string, b: string): number {
   return Math.round(2 * 6371 * Math.asin(Math.sqrt(h)))
 }
 
+/** Colores de avatar de los perfiles mock (datos, no tokens de tema). */
 export const COLORES = ['#22d3ee', '#a3e635', '#fb923c', '#c084fc', '#f472b6', '#facc15']
 
-// ---- Filtro local de insultos (REQ-09) ----
+// ---- Diccionario base de insultos (REQ-09). El Administrador lo edita y se persiste. ----
 export const PALABRAS_PRUEBA = [
   'pelotudo', 'forro', 'mogolico', 'imbecil', 'estupido', 'asqueroso', 'degenerado',
   'enfermo mental', 'hdp', 'hijo de puta', 'sorete', 'basura', 'inutil', 'cagon',
   'anda a cagar', 'animal de mierda', 'perro de mierda', 'payaso disfrazado', 'loco de mierda',
 ]
 export const PALABRA_SUGERIDA = 'pelotudo'
-
-const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-
-export function detectarInsulto(texto: string): string | null {
-  const t = ` ${norm(texto).replace(/[^a-zñ0-9 ]/g, ' ')} `
-  return PALABRAS_PRUEBA.find((p) => t.includes(` ${p} `)) ?? null
-}
 
 // ---- Datos mock (español rioplatense) ----
 const th = (id: string, nombre: string, edad: number, especies: string[], vestuario: string, gustos: string, ciudad: string): Therian => ({
@@ -188,35 +238,82 @@ export const PERFILES: Perfil[] = [
 ]
 
 export function seedSalas(): Sala[] {
-  const owners = ['u-ther', 'u-menor', 'u-admin']
-  return owners.flatMap((owner) => [
-    {
-      id: `${owner}-s1`, owner, tipo: '1a1' as const, nombre: 'Aldana', sub: 'Match · Zorro',
+  const owners = ['u-ther', 'u-menor', 'u-admin', 'u-no']
+  return owners.flatMap((owner) => {
+    const directo: Sala = {
+      id: `${owner}-s1`, owner, tipo: '1a1', nombre: 'Aldana', sub: 'Match · Zorro',
       mensajes: [{ id: 'm1', autor: 'Aldana', texto: '¡Hola! Vi tu perfil, ¿salimos a caminar un rato?' }],
-    },
-    {
-      id: `${owner}-s2`, owner, tipo: 'grupo' as const, nombre: 'Manada Nocturna', sub: 'Grupo · 4 integrantes',
+    }
+    const grupo: Sala = {
+      id: `${owner}-s2`, owner, tipo: 'grupo', nombre: 'Manada Nocturna', sub: 'Grupo · 4 integrantes',
       mensajes: [
         { id: 'm1', autor: 'Nahuel', texto: 'Esta noche hay ladridos grupales, ¿quién se suma?' },
         { id: 'm2', autor: 'Rafa', autorFobico: true, texto: 'Yo paso, no aguanto a tanto disfrazado.' },
         { id: 'm3', autor: 'Cami', texto: 'Yo voy, llevo el mate.' },
       ],
-    },
-  ])
+    }
+    return owner === 'u-no' ? [directo] : [directo, grupo]
+  })
 }
 
-export const seedVirtuales = (): Virtual[] => [
-  { id: 'v1', titulo: 'Ladridos a la luna', modalidad: 'Manada / Amigos', actividades: ['Ladridos'], cuando: 'Sábado 22:00', creador: 'Nahuel', miembros: ['Nahuel', 'Cami', 'Aldana'] },
-  { id: 'v2', titulo: 'Cita bajo las estrellas', modalidad: 'Amoroso', actividades: ['Caminatas', 'Comer'], cuando: 'Viernes 21:30', creador: 'Ro', miembros: ['Ro'] },
-  { id: 'v3', titulo: 'Siesta colectiva', modalidad: 'Manada / Amigos', actividades: ['Dormir'], cuando: 'Domingo 16:00', creador: 'Bruno', miembros: ['Bruno', 'Maru'] },
+const HORA = 3_600_000
+
+export const seedVirtuales = (ahora: number): Virtual[] => [
+  { tipo: 'virtual', id: 'v1', titulo: 'Ladridos a la luna', modalidad: 'Manada / Amigos', actividades: ['Ladridos'], cuando: 'Sábado 22:00', creador: 'Nahuel', creadorId: 'x4', miembros: ['Nahuel', 'Cami', 'Aldana'], privado: false, ts: ahora - 5 * HORA },
+  { tipo: 'virtual', id: 'v2', titulo: 'Cita bajo las estrellas', modalidad: 'Amoroso', actividades: ['Caminatas', 'Comer'], cuando: 'Viernes 21:30', creador: 'Ro', creadorId: 'x3', miembros: ['Ro'], privado: false, ts: ahora - 9 * HORA },
+  { tipo: 'virtual', id: 'v3', titulo: 'Siesta colectiva', modalidad: 'Manada / Amigos', actividades: ['Dormir'], cuando: 'Domingo 16:00', creador: 'Bruno', creadorId: 'x5', miembros: ['Bruno', 'Maru'], privado: false, ts: ahora - 20 * HORA },
+  { tipo: 'virtual', id: 'v4', titulo: 'Reunión reservada +18', modalidad: 'Manada / Amigos', actividades: ['Comer'], cuando: 'Sábado 23:30', creador: 'Dani', creadorId: 'x6', miembros: ['Dani'], privado: true, ts: ahora - 7 * HORA },
 ]
 
-export const seedPerdidos = (): Perdido[] => [
-  { id: 'l1', nombre: 'Copito', descripcion: 'Therian conejo, orejas blancas largas y collar celeste. Es tímido, se asusta con los ruidos.', zona: 'Parque Centenario, Buenos Aires', recompensa: '$50.000 y un abrazo enorme', estado: 'Perdido', reportaId: 'x1', reportaNombre: 'Maru', reportaRol: 'Dueño' },
-  { id: 'l2', nombre: 'Trueno', descripcion: 'Therian lobo gris, cola de peluche y arnés negro. Responde cuando le aúllan.', zona: 'Plaza Moreno, La Plata', recompensa: 'Sin recompensa, solo agradecimiento', estado: 'Perdido', reportaId: 'x2', reportaNombre: 'Nahuel', reportaRol: 'Amigo' },
-  { id: 'l3', nombre: 'Pluma', descripcion: 'Therian búho, capa marrón y anteojos redondos. Apareció en la terminal.', zona: 'Terminal de Córdoba', recompensa: '$20.000', estado: 'Encontrado', reportaId: 'x3', reportaNombre: 'Ro', reportaRol: 'Dueño' },
+export const seedPresenciales = (ahora: number): Presencial[] => [
+  {
+    tipo: 'presencial', id: 'pr1', titulo: 'Therian Walk en el bosque', lugar: 'Bosques de Palermo, entrada principal', ciudad: 'Buenos Aires',
+    fecha: '2026-12-12', hora: '10:00', creador: 'Aldana', creadorId: 'x7', privado: false, ts: ahora - 3 * HORA,
+    rsvp: { x7: { nombre: 'Aldana', resp: 'asistire' }, x4: { nombre: 'Nahuel', resp: 'tal-vez' } },
+  },
+  {
+    tipo: 'presencial', id: 'pr2', titulo: 'Mateada de manada', lugar: 'Plaza Moreno', ciudad: 'La Plata',
+    fecha: '2026-12-19', hora: '17:00', creador: 'Nahuel', creadorId: 'x4', privado: false, ts: ahora - 26 * HORA,
+    rsvp: { x4: { nombre: 'Nahuel', resp: 'asistire' } },
+  },
+  {
+    tipo: 'presencial', id: 'pr3', titulo: 'Encuentro reservado +18', lugar: 'Lugar a coordinar por chat', ciudad: 'Buenos Aires',
+    fecha: '2026-12-20', hora: '22:00', creador: 'Eze', creadorId: 'x8', privado: true, ts: ahora - 11 * HORA,
+    rsvp: { x8: { nombre: 'Eze', resp: 'asistire' } },
+  },
+]
+
+export const seedPerdidos = (ahora: number): AlertaTherianPerdido[] => [
+  {
+    tipo: 'perdido', id: 'l1', nombre: 'Copito', descripcion: 'Therian conejo, orejas blancas largas y collar celeste. Es tímido, se asusta con los ruidos.',
+    zona: 'Parque Centenario, Buenos Aires', recompensa: '$50.000 y un abrazo enorme', estado: 'Perdido',
+    creadorId: 'x1', creador: 'Maru', reportaRol: 'Dueño', privado: false, ts: ahora - 2 * HORA,
+    comentarios: [{ id: 'c1', autorId: 'x7', autor: 'Aldana', texto: 'Creo que lo vi cerca de la estación Medrano, con el collar celeste.' }],
+  },
+  {
+    tipo: 'perdido', id: 'l2', nombre: 'Trueno', descripcion: 'Therian lobo gris, cola de peluche y arnés negro. Responde cuando le aúllan.',
+    zona: 'Plaza Moreno, La Plata', recompensa: 'Sin recompensa, solo agradecimiento', estado: 'Avistado',
+    creadorId: 'x2', creador: 'Nahuel', reportaRol: 'Amigo', privado: false, ts: ahora - 15 * HORA,
+    comentarios: [],
+  },
+  {
+    tipo: 'perdido', id: 'l3', nombre: 'Pluma', descripcion: 'Therian búho, capa marrón y anteojos redondos. Apareció en la terminal.',
+    zona: 'Terminal de Córdoba', recompensa: '$20.000', estado: 'Encontrado',
+    creadorId: 'x3', creador: 'Ro', reportaRol: 'Dueño', privado: false, ts: ahora - 30 * HORA,
+    comentarios: [],
+  },
+  {
+    tipo: 'perdido', id: 'l4', nombre: 'Sombra', descripcion: 'Therian pantera, atuendo reservado +18. Se fue de una reunión privada sin avisar.',
+    zona: 'Zona sur, Buenos Aires', recompensa: 'A convenir en privado', estado: 'Perdido',
+    creadorId: 'x6', creador: 'Dani', reportaRol: 'Amigo', privado: true, ts: ahora - 4 * HORA,
+    comentarios: [],
+  },
 ]
 
 export function seedDB(): DB {
-  return { users: seedUsers(), salas: seedSalas(), virtuales: seedVirtuales(), perdidos: seedPerdidos(), vistos: {} }
+  const ahora = Date.now()
+  return {
+    users: seedUsers(), salas: seedSalas(), virtuales: seedVirtuales(ahora), presenciales: seedPresenciales(ahora),
+    perdidos: seedPerdidos(ahora), vistos: {}, notificaciones: [], palabrasProhibidas: [...PALABRAS_PRUEBA], auditoria: [], oscuro: false,
+  }
 }

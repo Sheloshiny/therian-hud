@@ -1,59 +1,313 @@
-@import '@fontsource-variable/space-grotesk';
-@import 'tailwindcss';
+@import "tailwindcss";
 
-/* Tokens tomados de docs/_referencias/_referencia_figma (neobrutalismo: amarillo, magenta #da1e7c, negro, Space Grotesk) */
-:root {
-  --accent: #da1e7c;
-  --paper: #ffe600;
-}
-/* Modo Patita +18: cambia sutilmente el acento (burdeos de la referencia) */
-:root[data-modo='patita'] {
-  --accent: #8b2252;
-  --paper: #ffd23f;
-}
-
+/* ── Mapeo nativo de tokens semánticos para Tailwind v4 ──
+   Permite usar bg-canvas, bg-surface, text-ink, bg-brand/15, border-edge/15, etc. */
 @theme inline {
-  --font-sans: 'Space Grotesk Variable', system-ui, sans-serif;
-  --color-accent: var(--accent);
-  --color-paper: var(--paper);
-  --color-ink: #000000;
-  --color-soft: #424242;
-  --color-cian: #22d3ee;
-  --color-lima: #a3e635;
-  --color-naranja: #fb923c;
-  --color-lila: #c084fc;
-  --color-peligro: #dc2626;
-  --shadow-nb: 3px 3px 0 0 #000;
-  --shadow-nb-lg: 5px 5px 0 0 #000;
+  --font-sans: var(--font-ui);
+  --font-display: var(--font-ui);
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-elev: var(--surface-elev);
+  --color-surface-field: var(--surface-field);
+
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-edge: var(--edge);
+
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-2: var(--brand-2);
+  --color-on-brand: var(--on-brand);
+
+  --color-danger: var(--danger);
+  --color-warn: var(--warn);
+  --color-success: var(--success);
+  --color-love: var(--love);
+  --color-focus: var(--focus);
 }
 
-html,
-body,
-#root {
-  height: 100%;
+@layer base {
+  /* ── TEMA 1: Estándar Claro (Aguamarina / Menta limpio, WCAG AA verificado) ── */
+  :root {
+    --font-ui: "Inter", "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+    --canvas: #d9fbf3;
+    --surface: #ffffff;
+    --surface-elev: #f8fffe;
+    --surface-field: #f0fdfa;
+
+    --ink: #0f172a;
+    --ink-soft: #334155;
+    --ink-muted: #475569;
+    --ink-faint: #64748b;
+    --edge: #0f172a;
+
+    --brand: #0f766e;
+    --brand-strong: #115e59;
+    --brand-2: #0891b2;
+    --on-brand: #ffffff;
+
+    --danger: #dc2626;
+    --warn: #d97706;
+    --success: #059669;
+    --love: #e11d48;
+    --focus: #0891b2;
+
+    --cta-a: #0f766e;
+    --cta-b: #0891b2;
+    --card-gradient: linear-gradient(145deg, #c084fc 0%, #f472b6 52%, #fb923c 100%);
+    --ambient-bg: radial-gradient(circle at 12% 10%, rgba(45, 212, 191, 0.32), transparent 46%),
+                  radial-gradient(circle at 88% 85%, rgba(56, 189, 248, 0.24), transparent 50%),
+                  #d9fbf3;
+
+    /* Canales RGB solo para sombras/glow del Dock */
+    --dock-bg-rgb: 15 23 42;
+    --dock-accent-rgb: 94 234 212;
+  }
+
+  /* ── TEMA 2: Estándar Oscuro (Pedido explícito en encuesta; apto todas las edades) ── */
+  [data-theme="dark"] {
+    --canvas: #090e1a;
+    --surface: #111827;
+    --surface-elev: #1b2436;
+    --surface-field: #151e30;
+
+    --ink: #f8fafc;
+    --ink-soft: #e2e8f0;
+    --ink-muted: #94a3b8;
+    --ink-faint: #64748b;
+    --edge: #e2e8f0;
+
+    --brand: #2dd4bf;
+    --brand-strong: #14b8a6;
+    --brand-2: #22d3ee;
+    --on-brand: #042f2e;
+
+    --danger: #f87171;
+    --warn: #fbbf24;
+    --success: #34d399;
+    --love: #fb7185;
+    --focus: #2dd4bf;
+
+    --cta-a: #0d9488;
+    --cta-b: #0891b2;
+    --card-gradient: linear-gradient(145deg, #a855f7 0%, #ec4899 52%, #f97316 100%);
+    --ambient-bg: radial-gradient(circle at 15% 12%, rgba(20, 184, 166, 0.16), transparent 44%),
+                  radial-gradient(circle at 85% 88%, rgba(14, 165, 233, 0.12), transparent 48%),
+                  #090e1a;
+
+    --dock-bg-rgb: 15 23 42;
+    --dock-accent-rgb: 45 212 191;
+  }
+
+  /* ── TEMA 3: Modo Patita +18 (Obsidiana violácea profunda + lavanda/carmesí) ── */
+  [data-theme="fetish"] {
+    --canvas: #05020a;
+    --surface: #120a1f;
+    --surface-elev: #1d1132;
+    --surface-field: #170d27;
+
+    --ink: #faf5ff;
+    --ink-soft: #e9e2f7;
+    --ink-muted: #beb2d4;
+    --ink-faint: #9082aa;
+    --edge: #d8b4fe;
+
+    --brand: #c4b5fd;
+    --brand-strong: #a78bfa;
+    --brand-2: #fb7185;
+    --on-brand: #180628;
+
+    --danger: #fca5a5;
+    --warn: #fde047;
+    --success: #4ade80;
+    --love: #fb7185;
+    --focus: #c4b5fd;
+
+    --cta-a: #7c3aed;
+    --cta-b: #be123c;
+    --card-gradient: linear-gradient(145deg, #7c3aed 0%, #db2777 55%, #be123c 100%);
+    --ambient-bg: radial-gradient(circle at 16% 10%, rgba(124, 58, 237, 0.22), transparent 46%),
+                  radial-gradient(circle at 86% 85%, rgba(190, 18, 60, 0.16), transparent 48%),
+                  #05020a;
+
+    --dock-bg-rgb: 12 6 22;
+    --dock-accent-rgb: 196 181 253;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    color-scheme: light;
+  }
+
+  html[data-theme="dark"],
+  html[data-theme="fetish"] {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--canvas);
+    background-image: var(--ambient-bg);
+    background-attachment: scroll; /* Evita repintado costoso en GPU móvil */
+    color: var(--ink);
+    font-family: var(--font-ui);
+    min-height: 100dvh;
+    transition: background-color 280ms ease, color 280ms ease;
+  }
+
+  /* Rendimiento táctil móvil */
+  button,
+  a,
+  [role="button"],
+  [role="tab"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
-body {
-  margin: 0;
-  font-family: var(--font-sans);
-  color: #000;
-  background: var(--paper);
-  -webkit-tap-highlight-color: transparent;
-}
-button {
-  cursor: pointer;
-  font: inherit;
-}
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-:focus-visible {
-  outline: 3px solid #000;
-  outline-offset: 2px;
-}
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
-    animation: none !important;
+
+/* ── Superficies livianas (sin backdrop-blur pesado en tarjetas dentro de scroll móvil) ── */
+@layer components {
+  .surface-card {
+    background-color: var(--surface);
+    border: 1px solid color-mix(in srgb, var(--edge) 12%, transparent);
+    border-radius: 1rem;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.06);
+  }
+
+  [data-theme="dark"] .surface-card,
+  [data-theme="fetish"] .surface-card {
+    box-shadow: 0 4px 18px rgb(0 0 0 / 0.28);
+  }
+
+  .surface-popover {
+    background-color: var(--surface-elev);
+    border: 1px solid color-mix(in srgb, var(--edge) 16%, transparent);
+    border-radius: 1rem;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.22);
+  }
+
+  .btn-cta-gradient {
+    background-image: linear-gradient(135deg, var(--cta-a), var(--cta-b));
+    color: #ffffff;
+  }
+
+  /* ── Barra inferior / Dock móvil liviano ── */
+  .gdock {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 6px;
+    border-radius: 9999px;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    background: rgb(var(--dock-bg-rgb) / 0.82);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 28px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.1);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .gdock-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 52px;
+    height: 48px;
+    border-radius: 9999px;
+    color: rgb(255 255 255 / 0.72);
+    transition: color 180ms ease, background-color 180ms ease;
+  }
+
+  .gdock-item[data-active="true"] {
+    color: rgb(var(--dock-accent-rgb));
+    background: rgb(var(--dock-accent-rgb) / 0.16);
+  }
+
+  .gdock-item:focus-visible {
+    outline: 2px solid rgb(var(--dock-accent-rgb));
+    outline-offset: 1px;
+  }
+
+  .gdock-glyph {
+    display: flex;
+    transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: transform;
+  }
+
+  .gdock-item[data-active="true"] .gdock-glyph {
+    filter: drop-shadow(0 0 8px rgb(var(--dock-accent-rgb) / 0.6));
+  }
+
+  .gdock-dot {
+    position: absolute;
+    bottom: 4px;
+    width: 4px;
+    height: 4px;
+    border-radius: 9999px;
+    background: rgb(var(--dock-accent-rgb));
+    box-shadow: 0 0 8px rgb(var(--dock-accent-rgb) / 0.9);
+    opacity: 0;
+    transform: scale(0.4);
+    transition: opacity 180ms ease, transform 180ms ease;
+  }
+
+  .gdock-dot[data-on="true"] {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .gdock-tip {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 10px);
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    border-radius: 9999px;
+    border: 1px solid rgb(255 255 255 / 0.15);
+    background: rgb(var(--dock-bg-rgb) / 0.9);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+
+  .gdock-tip[data-ready] {
+    transition: opacity 150ms ease, transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), width 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .gdock-tip[data-on="true"] {
+    opacity: 1;
   }
 }

@@ -1,59 +1,47 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { seedDB, type DB, type User } from './data'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import type { DB, User } from './data'
+import { servicios } from './domain/container'
+import { PerfilTherianBuilder } from './domain/profiles/PerfilTherianBuilder'
 
-const KEY = 'therianhub-lite-v1'
-const KEY_SESION = 'therianhub-lite-sesion'
-
-function cargar(): DB {
-  try {
-    const raw = localStorage.getItem(KEY)
-    if (raw) return JSON.parse(raw) as DB
-  } catch {
-    /* datos corruptos: se regenera el mock */
-  }
-  return seedDB()
-}
+const CLAVE_SESION = 'therianhub-v2-sesion'
 
 export type DemoKind = 'therian' | 'no-therian' | 'menor' | 'admin'
-const DEMO_IDS: Record<DemoKind, string> = {
-  therian: 'u-ther', 'no-therian': 'u-no', menor: 'u-menor', admin: 'u-admin',
-}
+export const DEMO_IDS: Record<DemoKind, string> = { therian: 'u-ther', 'no-therian': 'u-no', menor: 'u-menor', admin: 'u-admin' }
 
 interface Store {
   db: DB
-  setDb: (fn: (d: DB) => DB) => void
   me: User | null
   login: (email: string, pass: string) => string | null
-  loginDemo: (k: DemoKind) => void
   loginId: (id: string) => void
   registrar: (u: User) => void
   logout: () => void
   updateMe: (patch: Partial<User>) => void
+  alternarOscuro: () => void
   reiniciar: () => void
 }
 
 const Ctx = createContext<Store | null>(null)
+const { repo, gateway } = servicios
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [db, setDbState] = useState<DB>(cargar)
-  const [sesion, setSesion] = useState<string | null>(() => localStorage.getItem(KEY_SESION))
+  const db = useSyncExternalStore(repo.suscribir, repo.leer)
+  const [sesion, setSesion] = useState<string | null>(() => gateway.leer<string>(CLAVE_SESION))
 
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(db))
-  }, [db])
-  useEffect(() => {
-    if (sesion) localStorage.setItem(KEY_SESION, sesion)
-    else localStorage.removeItem(KEY_SESION)
+    if (sesion) gateway.guardar(CLAVE_SESION, sesion)
+    else gateway.borrar(CLAVE_SESION)
   }, [sesion])
 
   const me = useMemo(() => db.users.find((u) => u.id === sesion) ?? null, [db.users, sesion])
 
-  // Modo Patita: cambia el acento visual de toda la app
+  // Tema: Claro (:root), Oscuro (dark) para todos, Patita +18 (fetish) aislado.
+  const patitaActiva = !!me && me.patita && me.edad >= 18
   useEffect(() => {
-    document.documentElement.dataset.modo = me?.patita ? 'patita' : 'normal'
-  }, [me?.patita])
-
-  const setDb = useCallback((fn: (d: DB) => DB) => setDbState(fn), [])
+    const el = document.documentElement
+    if (patitaActiva) el.dataset.theme = 'fetish'
+    else if (db.oscuro) el.dataset.theme = 'dark'
+    else delete el.dataset.theme
+  }, [patitaActiva, db.oscuro])
 
   const login = useCallback(
     (email: string, pass: string) => {
@@ -67,23 +55,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const store: Store = {
     db,
-    setDb,
     me,
     login,
-    loginDemo: (k) => setSesion(DEMO_IDS[k]),
-    loginId: (id) => setSesion(id),
+    loginId: setSesion,
     registrar: (u) => {
-      setDbState((d) => ({ ...d, users: [...d.users, u] }))
+      repo.mutar((d) => ({ ...d, users: [...d.users, u] }))
       setSesion(u.id)
     },
     logout: () => setSesion(null),
     updateMe: (patch) => {
       if (!sesion) return
-      setDbState((d) => ({ ...d, users: d.users.map((u) => (u.id === sesion ? { ...u, ...patch } : u)) }))
+      repo.mutar((d) => ({ ...d, users: d.users.map((u) => (u.id === sesion ? { ...u, ...patch } : u)) }))
     },
+    alternarOscuro: () => repo.mutar((d) => ({ ...d, oscuro: !d.oscuro })),
     reiniciar: () => {
-      setDbState(seedDB())
-      setSesion(null)
+      localStorage.clear()
+      location.reload()
     },
   }
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>
@@ -95,11 +82,12 @@ export function useStore(): Store {
   return c
 }
 
-export const uid = () => Math.random().toString(36).slice(2, 9)
-
 /** Usuario activo; solo se usa en pantallas que se montan con sesión iniciada. */
 export function useMe(): User {
   const { me } = useStore()
   if (!me) throw new Error('Sin sesión')
   return me
 }
+
+export { servicios, PerfilTherianBuilder }
+export const { comunidad, mapa } = servicios

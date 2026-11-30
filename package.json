@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "smoke:supabase": "node scripts/smoke-supabase.mjs",
     "demo:preparar": "node scripts/preparar-cuentas-demo.mjs",
-    "demo:pendientes": "bash scripts/armar-pendientes.sh"
+    "demo:pendientes": "bash scripts/armar-pendientes.sh",
+    "smoke:limpiar": "node scripts/limpiar-smoke.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

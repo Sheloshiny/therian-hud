@@ -82,7 +82,7 @@ const lecturas = {
   'alertas_perdidos + comentarios': (c) => c.from('alertas_perdidos').select('*, alerta_comentarios(*)').order('created_at', { ascending: false }),
   'virtuales + actividades/especies/miembros': (c) => c.from('virtuales').select('*, virtual_actividades(actividad), virtual_especies(especies(nombre)), virtual_miembros(profiles(nombre))'),
   'presenciales + especies/rsvp': (c) => c.from('presenciales').select('*, presencial_especies(especies(nombre)), presencial_rsvp(user_id, respuesta, profiles(nombre))'),
-  'salas + miembros/especies/mensajes': (c) => c.from('salas').select('*, sala_miembros(user_id), sala_especies(especies(nombre)), mensajes(id, autor_id, autor_nombre, texto, presencial_id, created_at, profiles(fobico))'),
+  'salas + miembros/especies/mensajes': (c) => c.from('salas').select('*, sala_miembros(user_id, profiles(nombre)), sala_especies(especies(nombre)), mensajes(id, autor_id, autor_nombre, texto, presencial_id, created_at, profiles(fobico))'),
   'perfiles_descubrir + especies': (c) => c.from('perfiles_descubrir').select('*, perfil_descubrir_especies(especies(nombre))'),
   'descubrir_acciones': (c) => c.from('descubrir_acciones').select('perfil_id'),
   'v_notificaciones': (c) => c.from('v_notificaciones').select('*').order('created_at', { ascending: false }).limit(60),
@@ -114,6 +114,7 @@ await paso('Luna cambia el estado de su alerta', async () => debeOk(await rpc(sb
 await paso('Mateo «Contactar» → chat 1 a 1 (idempotente)', async () => { const a = await rpc(sb.mateo, 'contactar_alerta', { p_id: alertaId }); const b = await rpc(sb.mateo, 'contactar_alerta', { p_id: alertaId }); if (!a.ok) return debeOk(a); sala1a1 = a.valor; limpiar.salas.push(sala1a1); return a.valor === b.valor ? true : { ok: false, detalle: 'creó dos salas' } })
 await paso('Mateo escribe en el 1 a 1', async () => debeOk(await rpc(sb.mateo, 'enviar_mensaje', { p_sala: sala1a1, p_texto: 'Hola, ¿sigue perdido?' })))
 await paso('Luna (creadora de la alerta) ve la sala y el mensaje', async () => { const { data } = await sb.luna.from('salas').select('id, mensajes(texto)').eq('id', sala1a1).maybeSingle(); return data?.mensajes?.length >= 2 ? true : { ok: false, detalle: `mensajes visibles: ${data?.mensajes?.length ?? 0}` } })
+await paso('1 a 1: cada integrante ve en la sala al OTRO (miembro distinto de él)', async () => { const ver = async (c, yo, otro) => { const { data } = await c.from('salas').select('sala_miembros(user_id, profiles(nombre))').eq('id', sala1a1).single(); const o = data.sala_miembros.find((m) => m.user_id !== yo); return o?.user_id === otro && o.profiles?.nombre }; const deLuna = await ver(sb.luna, uid.luna, uid.mateo); const deMateo = await ver(sb.mateo, uid.mateo, uid.luna); return deLuna && deMateo ? { ok: true, detalle: `Luna ve a ${deLuna}, Mateo ve a ${deMateo}` } : { ok: false, detalle: 'no se resolvió el otro integrante' } })
 await paso('Tomi NO ve esa sala ni sus mensajes', async () => { const { data } = await sb.tomi.from('mensajes').select('id').eq('sala_id', sala1a1); return data?.length === 0 ? true : { ok: false, detalle: 'los vio' } })
 
 // ───────────────────────── 4. Reglas de therian / edad
@@ -185,13 +186,17 @@ await paso('Storage: tipo no permitido (text/plain) → rechazado', async () => 
 
 // ───────────────────────── Limpieza
 titulo('Limpieza')
-const borrar = async (cliente, tabla, ids) => { for (const id of ids) { const { error } = await cliente.from(tabla).delete().eq('id', id); if (error) registrar(`borrar ${tabla} ${id.slice(0, 8)}`, false, msg(error), true) } }
+// Un DELETE que RLS filtra NO da error: devuelve 0 filas. Por eso se verifica cuántas filas se borraron de verdad.
+const borrar = async (cliente, tabla, ids) => { for (const id of ids) { const { data, error } = await cliente.from(tabla).delete().eq('id', id).select('id'); if (error || !data?.length) registrar(`borrar ${tabla} ${id.slice(0, 8)}`, false, error ? msg(error) : 'no se borró (RLS)', true) } }
 await borrar(sb.luna, 'alertas_perdidos', limpiar.alertas)
 await borrar(sb.luna, 'virtuales', limpiar.virtuales)
 await borrar(sb.luna, 'presenciales', limpiar.presenciales)
-for (const id of limpiar.salas) { const { error } = await sb.luna.from('salas').delete().eq('id', id); if (error) await sb.mateo.from('salas').delete().eq('id', id) }
-await sb.admin.from('reportes').delete().like('detalle', '[smoke]%')
-console.log('  (datos «[smoke]» borrados; las notificaciones y la auditoría generadas quedan como historial)')
+// Salas: los 1 a 1 (Contactar, match) solo los borra el Administrador, y no los «ve»: se borran por la RPC admin_borrar_sala (migración 7).
+let salasSinBorrar = 0
+for (const id of limpiar.salas) { const r = await rpc(sb.admin, 'admin_borrar_sala', { p_id: id }); if (!r.ok) { salasSinBorrar++; registrar(`borrar sala ${id.slice(0, 8)}`, false, `${r.motivo ?? ''} → ¿aplicaste la migración 7?`, true) } }
+// Reportes de prueba (la app no tiene DELETE sobre la tabla: RPC admin_borrar_reporte, migración 7).
+{ const { data } = await sb.admin.from('reportes').select('id').like('detalle', '[smoke]%'); for (const { id } of data ?? []) { const r = await rpc(sb.admin, 'admin_borrar_reporte', { p_id: id }); if (!r.ok) registrar(`borrar reporte ${id.slice(0, 8)}`, false, `${r.motivo ?? ''} → ¿aplicaste la migración 7?`, true) } }
+console.log(salasSinBorrar ? '  ! quedaron salas de prueba sin borrar: aplicá la migración 7 y corré `npm run smoke:limpiar -- --borrar`' : '  (datos «[smoke]» borrados; las notificaciones y la auditoría generadas quedan como historial)')
 
 // ───────────────────────── Resumen
 const fallas = resultados.filter((r) => !r.ok && !r.aviso), avisos = resultados.filter((r) => !r.ok && r.aviso)

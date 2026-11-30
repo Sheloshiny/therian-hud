@@ -11,19 +11,30 @@ interface FilaMensaje {
 interface FilaSala {
   id: string; tipo: 'grupo' | '1a1'; nombre: string; sub: string; owner_id: string | null; compartida: boolean
   descripcion: string | null; etiqueta: string | null; capacidad: number | null; privado: boolean; created_at: string
-  sala_miembros: { user_id: string }[]
+  sala_miembros: { user_id: string; profiles: { nombre: string } | null }[]
   sala_especies: { especies: { nombre: string } | null }[]
   mensajes: FilaMensaje[]
 }
 
 const noVacio = (s?: string) => (s && s.trim() ? s.trim() : null)
 
+/**
+ * `salas.nombre` de un 1 a 1 es el nombre de la contraparte vista por QUIEN LO ABRIÓ (match: el perfil; «Contactar»: el autor
+ * de la alerta). Para el otro integrante hay que mostrar al otro usuario: el miembro que no soy yo. Si no hay otro miembro
+ * (match con un perfil de ejemplo) vale el nombre guardado.
+ */
+const nombreVisible = (r: FilaSala, uid: string): string => {
+  if (r.tipo !== '1a1') return r.nombre
+  const otro = r.sala_miembros.find((m) => m.user_id !== uid && m.profiles?.nombre)
+  return otro?.profiles?.nombre ?? r.nombre
+}
+
 const aSala = (r: FilaSala, uid: string): Sala => ({
   id: r.id,
   // Un 1 a 1 es «propio» para ambos integrantes (la UI filtra por `owner`); las compartidas se filtran por `miembros`.
   owner: r.tipo === '1a1' ? uid : r.owner_id ?? '',
   tipo: r.tipo,
-  nombre: r.nombre,
+  nombre: nombreVisible(r, uid),
   sub: r.sub,
   createdAt: r.created_at,
   compartida: r.compartida,
@@ -54,7 +65,7 @@ export class ServicioChatSupabase implements IServicioChat {
     try {
       const { data, error } = await obtenerSupabase()
         .from('salas')
-        .select('*, sala_miembros(user_id), sala_especies(especies(nombre)), mensajes(id, autor_id, autor_nombre, texto, presencial_id, created_at, profiles(fobico))')
+        .select('*, sala_miembros(user_id, profiles(nombre)), sala_especies(especies(nombre)), mensajes(id, autor_id, autor_nombre, texto, presencial_id, created_at, profiles(fobico))')
         .order('created_at', { ascending: false })
       if (error) return fallo(describirError('No se pudieron leer las salas', error))
       return ok((data as unknown as FilaSala[]).map((r) => aSala(r, uid)))

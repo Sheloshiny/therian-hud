@@ -61,8 +61,12 @@ const pendientes = []
 if (yo?.rol !== 'admin') pendientes.push("update public.profiles set rol = 'admin'\nwhere id = (select id from auth.users where email = 'admin@therianhub.app');")
 const r5 = await admin.rpc('reiniciar_descubrir')
 if (r5.error?.code === 'PGRST202') pendientes.push('migración 5 → supabase/migrations/20261130000005_descubrir_reiniciar.sql')
-const b = await admin.storage.getBucket('media')
-if (b.error) pendientes.push('migración 6 → supabase/migrations/20261130000006_storage_media.sql')
+// `storage.getBucket` exige permisos que un usuario común no tiene (daba un falso «falta»): se prueba con una subida real a su carpeta.
+const uidAdmin = (await admin.auth.getUser()).data.user?.id
+const ruta = `${uidAdmin}/prueba-${Date.now()}.webp`
+const subida = await admin.storage.from('media').upload(ruta, Buffer.from('UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==', 'base64'), { contentType: 'image/webp' })
+if (subida.error) pendientes.push(`migración 6 → supabase/migrations/20261130000006_storage_media.sql (${subida.error.message})`)
+else await admin.storage.from('media').remove([ruta])
 if (!pendientes.length) console.log('  ✓ rol admin y migraciones 5 y 6 en orden')
 else for (const p of pendientes) console.log(`  ✗ falta: ${p}`)
 process.exit(errores ? 1 : 0)

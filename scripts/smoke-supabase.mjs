@@ -102,8 +102,10 @@ let eventoRealtime = false
 const canal = sb.luna.channel('smoke-alertas').on('postgres_changes', { event: '*', schema: 'public', table: 'alerta_comentarios' }, () => { eventoRealtime = true })
 let estadoCanal = ''
 await new Promise((res) => canal.subscribe((s) => { estadoCanal = s; if (s === 'SUBSCRIBED' || s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' || s === 'CLOSED') res() }))
+// Tras SUBSCRIBED, Realtime necesita un instante para empezar a escuchar la replicación: sin esta pausa se pierde el primer evento.
+await new Promise((r) => setTimeout(r, 1500))
 await paso('Mateo (No-Therian) comenta la alerta', async () => debeOk(await rpc(sb.mateo, 'comentar_alerta', { p_id: alertaId, p_texto: 'Lo vi cerca del parque' })))
-await new Promise((r) => setTimeout(r, 2500))
+for (let i = 0; i < 40 && !eventoRealtime; i++) await new Promise((r) => setTimeout(r, 250)) // hasta 10 s
 await paso('Realtime: Luna recibió el comentario en vivo', async () => (eventoRealtime ? true : { ok: false, detalle: `no llegó el evento (canal: ${estadoCanal || 'sin estado'}; revisá la publicación supabase_realtime)` }), { aviso: true })
 await sb.luna.removeChannel(canal)
 await paso('Luna ve el comentario (embed)', async () => { const { data } = await sb.luna.from('alertas_perdidos').select('alerta_comentarios(texto)').eq('id', alertaId).single(); return data?.alerta_comentarios?.length === 1 ? true : { ok: false, detalle: 'no aparece' } })

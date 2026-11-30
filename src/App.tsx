@@ -10,6 +10,7 @@ import { Perfil } from './screens/Perfil'
 import { BrandLogo } from './components/BrandLogo'
 import { ControlesHeader } from './components/Cabecera'
 import { WebLoginTransition } from './components/WebLoginTransition'
+import { CompletarCuenta } from './components/CompletarCuenta'
 import { AppSplashScreen } from './components/AppSplashScreen'
 
 type Tab = 'inicio' | 'descubrir' | 'social' | 'perfil'
@@ -22,7 +23,7 @@ const TABS: { id: Tab; label: string; Icono: LucideIcon }[] = [
 ]
 
 function Shell() {
-  const { me } = useStore()
+  const { me, requiereCompletarCuenta } = useStore()
   const [tab, setTab] = useState<Tab>('inicio')
   const [sala, setSala] = useState<string | null>(null)
   const [chatAbierto, setChatAbierto] = useState(false)
@@ -39,6 +40,7 @@ function Shell() {
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [tab])
 
   if (!me) return <AuthScreen />
+  if (requiereCompletarCuenta) return <CompletarCuenta />
 
   const irAlChat = (id: string) => { setSala(id); setTab('social') }
   const ir = (t: Tab) => { if (t !== 'social') setSala(null); setTab(t) }

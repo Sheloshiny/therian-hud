@@ -1,4 +1,5 @@
 import type { AlertaTherianPerdido, CategoriaReporte, Notificacion, Perfil, Presencial, RegistroAuditoria, ReporteProblema, Respuesta, Sala, User, Virtual } from '../../data'
+import type { ProveedorOAuth } from '../adapters/OAuthProviderAdapter'
 import type { DatosAlerta, DatosPresencial, DatosSala, DatosVirtual, Resultado } from '../tipos'
 
 export interface ResultadoRegistro {
@@ -14,6 +15,13 @@ export interface IServicioAuth {
   iniciarSesion(email: string, clave: string): Promise<Resultado<User>>
   registrar(u: User): Promise<Resultado<ResultadoRegistro>>
   cerrarSesion(): Promise<Resultado>
+  /**
+   * Acceso social real: redirige al proveedor y vuelve a la app con la sesión (la recupera `restaurar`).
+   * Resuelve con error si el proveedor no está habilitado; si todo sale bien, la página se va antes de resolver.
+   */
+  iniciarConProveedor(proveedor: ProveedorOAuth): Promise<Resultado>
+  /** Cuentas creadas por OAuth llegan sin fecha de nacimiento: se completa una sola vez (y si es therian). */
+  completarCuenta(birthDate: string, esTherian: boolean): Promise<Resultado>
   refrescarUsuario(id: string, email: string): Promise<Resultado<User>>
   /** Guarda en la base los campos cambiados del perfil (`actual` ya trae el patch aplicado). */
   guardarPerfil(actual: User, patch: Partial<User>): Promise<Resultado>

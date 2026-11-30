@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { CategoriaReporte, DB, EstadoPerdido, Perfil, Respuesta, User } from './data'
+import type { ProveedorOAuth } from './domain/adapters/OAuthProviderAdapter'
 import { servicios } from './domain/container'
 import { PerfilTherianBuilder } from './domain/profiles/PerfilTherianBuilder'
 import type { DatosAlerta, DatosPresencial, DatosSala, DatosVirtual, Resultado } from './domain/tipos'
@@ -44,6 +45,11 @@ export interface Store {
   descartarPerfil: (perfilId: string) => Promise<Resultado>
   reiniciarDescubrir: () => Promise<Resultado>
   cambiarClave: (actual: string, nueva: string) => Promise<Resultado>
+  /** Acceso social real (modo Supabase): redirige al proveedor. Devuelve el error, o `null` si se está redirigiendo. */
+  loginSocial: (proveedor: ProveedorOAuth) => Promise<string | null>
+  /** Cuenta creada por OAuth sin fecha de nacimiento: hay que completarla antes de usar la app. */
+  requiereCompletarCuenta: boolean
+  completarCuenta: (birthDate: string, esTherian: boolean) => Promise<string | null>
   logout: () => void
   updateMe: (patch: Partial<User>) => void
   alternarOscuro: () => void

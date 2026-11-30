@@ -220,6 +220,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     actualizarDiccionario: async (p) => (me ? tras(await soporte.actualizarDiccionario(me, p)) : fallo('Tenés que iniciar sesión.')),
     quitarEtiquetaTherianfobico: async (id) => (me ? tras(await soporte.quitarEtiquetaTherianfobico(me, id)) : fallo('Tenés que iniciar sesión.')),
     activarPatita: async (a) => (me ? tras(await soporte.activarPatita(me, a)) : fallo('Tenés que iniciar sesión.')),
+    loginSocial: async (proveedor) => {
+      if (!auth) return 'El acceso social real necesita el modo Supabase.'
+      const r = await auth.iniciarConProveedor(proveedor)
+      return r.ok ? null : r.motivo
+    },
+    requiereCompletarCuenta: !!auth && !!me && !me.birthDate,
+    completarCuenta: async (birthDate, esTherian) => {
+      if (!auth) return null
+      const r = await auth.completarCuenta(birthDate, esTherian)
+      if (!r.ok) return r.motivo
+      await sincronizarUsuario()
+      return null
+    },
     logout: () => {
       if (auth) {
         void auth.cerrarSesion().then((r) => { if (!r.ok) setErrorRemoto(r.motivo) })

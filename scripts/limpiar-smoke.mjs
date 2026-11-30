@@ -28,7 +28,7 @@ for (const [c, sb] of Object.entries(sesiones)) {
   }
 }
 console.log(`Salas de prueba: ${vistas.size}`)
-for (const [id, d] of vistas) console.log(`  ${d}`)
+for (const [, d] of vistas) console.log(`  ${d}`)
 
 const otros = [['alertas_perdidos', 'nombre'], ['virtuales', 'titulo'], ['presenciales', 'titulo'], ['reportes', 'detalle']]
 const restos = {}

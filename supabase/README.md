@@ -255,3 +255,33 @@ Para probar RPC como un usuario real, hacelo desde el front (o con `supabase-js`
 - **Sin clave de servicio en el front:** usá solo la `anon key`. La `service_role` nunca va en el cliente.
 - **Funciones nuevas: no quedan expuestas por defecto.** La migración 4 quita `execute` a `anon`/`authenticated` para toda función futura. Cada RPC nuevo del cliente necesita su `grant execute on function … to authenticated;`.
 - **Pendiente de decisión de producto (no tocado):** (1) `v_perfiles` publica la **edad exacta de todos**, menores incluidos, junto a la ciudad: conviene mostrar solo un rango a menores de 18; además `hacer_match` abre chats 1 a 1 con usuarios reales sin consentimiento de la otra parte. (2) El diccionario inicial tiene términos ambiguos (`basura`, `forro`, `inutil`, `enfermo mental`): un solo falso positivo deja el cartel público «Therianfóbico» hasta que un admin lo quite. (3) No hay límite de frecuencia en RPC (mensajes, reportes, comentarios, contactar): conviene sumarlo antes de abrir a público. (4) `es_therian` es editable por el propio usuario.
+
+---
+
+## 6. Acceso con Google y despliegue en Netlify
+
+### 6.1 Google (una sola vez)
+1. **Google Cloud Console** → *APIs y servicios* → *Pantalla de consentimiento de OAuth* (tipo Externo; en «Prueba» solo entran los correos que agregues como *usuarios de prueba*; para el cliente, publicá la app) → *Credenciales* → *Crear ID de cliente OAuth* → **Aplicación web**.
+2. En **URI de redirección autorizados** poné exactamente: `https://<tu-project-ref>.supabase.co/auth/v1/callback` (es la de Supabase, **no** la de Netlify).
+3. Copiá *Client ID* y *Client secret* → **Supabase → Authentication → Providers → Google** → activalo y pegalos.
+
+### 6.2 URLs permitidas (Supabase → Authentication → URL Configuration)
+- **Site URL**: la URL de producción (p. ej. `https://tu-sitio.netlify.app` o tu dominio).
+- **Redirect URLs** (una por línea): `https://tu-sitio.netlify.app/**`, `http://localhost:5173/**` y, si usás *deploy previews*, `https://*--tu-sitio.netlify.app/**`.
+La app vuelve a `window.location.origin`, así que el mismo código sirve en local y en Netlify; si el origen no está en la lista, Supabase redirige al *Site URL* y parece que «no entra».
+
+### 6.3 Netlify
+`netlify.toml` ya define el build (`npm run build` → `dist`), Node 22, la redirección SPA y cabeceras. En **Site configuration → Environment variables** cargá:
+
+| Variable | Valor |
+|---|---|
+| `VITE_USE_SUPABASE` | `true` |
+| `VITE_SUPABASE_URL` | `https://<tu-project-ref>.supabase.co` |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | la clave *publishable/anon* (es pública por diseño; la seguridad la dan RLS y las RPC) |
+
+> ⚠️ **No cargues `VITE_DEMO_PASSWORD` ni la `service_role`.** Todo `VITE_*` se incrusta en el JavaScript que baja el navegador: con la clave demo cualquiera entraría como Administrador. Sin ella, los accesos rápidos se ocultan en modo Supabase.
+
+Después de cambiar variables hay que **volver a desplegar** (se leen en el build). Con la cuenta del cliente: creá su usuario Administrador con `signUp` o desde *Authentication → Users* y asignale el rol con el `update public.profiles set rol = 'admin' …` de §5.
+
+### 6.4 Primer acceso con Google
+Una cuenta nueva por Google llega **sin fecha de nacimiento** (Google no la informa): la app muestra una pantalla obligatoria («Falta un paso») que pide fecha de nacimiento y si sos therian, y la guarda con `completar_fecha_nacimiento` (una sola vez; mientras tanto se la trata como menor de 18). Solo Google está habilitado; X, Facebook y Bluesky muestran un aviso hasta que se configuren en Supabase.

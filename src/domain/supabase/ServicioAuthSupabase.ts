@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Alcance, Therian, User } from '../../data'
 import { obtenerSupabase } from '../../supabaseClient'
+import type { ProveedorOAuth } from '../adapters/OAuthProviderAdapter'
 import { calcularEdad } from '../profiles/edad'
 import { fallo, ok, type Resultado } from '../tipos'
 import type { IServicioAuth, ResultadoRegistro } from './contratos'
@@ -171,6 +172,39 @@ export class ServicioAuthSupabase implements IServicioAuth {
       return ok()
     } catch (e) {
       return fallo(describirError('No se pudo cambiar la clave', e))
+    }
+  }
+
+  async iniciarConProveedor(proveedor: ProveedorOAuth): Promise<Resultado> {
+    // Solo Google está habilitado en el proyecto; los demás se activan en Supabase → Authentication → Providers.
+    if (proveedor !== 'google') return fallo('Por ahora el acceso social está disponible con Google. Probá con Google o con tu correo.')
+    try {
+      const { error } = await obtenerSupabase().auth.signInWithOAuth({
+        provider: 'google',
+        // Vuelve al mismo origen desde el que se inició (localhost o Netlify). Debe estar en Authentication → URL Configuration.
+        options: { redirectTo: window.location.origin, queryParams: { prompt: 'select_account' } },
+      })
+      if (error) return fallo(describirError('No se pudo iniciar el acceso con Google', error))
+      return ok()
+    } catch (e) {
+      return fallo(describirError('No se pudo iniciar el acceso con Google', e))
+    }
+  }
+
+  async completarCuenta(birthDate: string, esTherian: boolean): Promise<Resultado> {
+    try {
+      const sb = obtenerSupabase()
+      const f = await sb.rpc('completar_fecha_nacimiento', { p_fecha: birthDate })
+      if (f.error) return fallo(describirError('No se pudo guardar tu fecha de nacimiento', f.error))
+      const r = f.data as { ok?: boolean; motivo?: string } | null
+      if (!r?.ok) return fallo(r?.motivo ?? 'No se pudo guardar tu fecha de nacimiento.')
+      const { data } = await sb.auth.getUser()
+      if (!data.user) return fallo('Tenés que iniciar sesión.')
+      const up = await sb.from('profiles').update({ es_therian: esTherian }).eq('id', data.user.id)
+      if (up.error) return fallo(describirError('No se pudo guardar si sos therian', up.error))
+      return ok()
+    } catch (e) {
+      return fallo(describirError('No se pudo completar tu cuenta', e))
     }
   }
 

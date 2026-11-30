@@ -198,14 +198,16 @@ function estadoDe(p: { cargando: boolean; hayError: boolean; completo: boolean; 
 
 /** Acceso social (Google, X, Facebook, Bluesky) detrás de OAuthProviderAdapter: por ahora flujo simulado. */
 function AccesoSocial() {
-  const { loginId } = useStore()
+  const { loginId, loginSocial, modoRemoto } = useStore()
   const [pendiente, setPendiente] = useState<string | null>(null)
   const [error, setError] = useState('')
   const entrar = (id: ProveedorOAuth, nombre: string) => {
     if (pendiente) return
     setPendiente(nombre)
     setError('')
-    void oauth.autenticar(id).then((i) => loginId(i.cuentaDemoId)).then((e) => { if (e) setError(e); setPendiente(null) })
+    // Modo Supabase: redirección real al proveedor (la página se va). Modo local: flujo simulado con la cuenta demo.
+    const flujo = modoRemoto ? loginSocial(id) : oauth.autenticar(id).then((i) => loginId(i.cuentaDemoId))
+    void flujo.then((e) => { if (e) { setError(e); setPendiente(null) } else if (!modoRemoto) setPendiente(null) })
   }
   return (
     <div className="mt-5">
@@ -220,15 +222,18 @@ function AccesoSocial() {
           </button>
         ))}
       </div>
-      {pendiente && <p className="mt-3 text-center text-sm font-semibold text-ink-soft" role="status">Conectando con {pendiente}… (simulación de acceso, sin servidor)</p>}
+      {pendiente && <p className="mt-3 text-center text-sm font-semibold text-ink-soft" role="status">Conectando con {pendiente}…{!modoRemoto && ' (simulación de acceso, sin servidor)'}</p>}
       {error && <div className="mt-3"><Aviso>{error}</Aviso></div>}
     </div>
   )
 }
 
 function AccesosDemo() {
-  const { loginId } = useStore()
+  const { loginId, modoRemoto } = useStore()
   const [error, setError] = useState('')
+  // En modo Supabase los chips entran con cuentas reales usando VITE_DEMO_PASSWORD, que queda dentro del paquete público:
+  // si no está definida (producción/Netlify) no se muestran.
+  if (modoRemoto && !import.meta.env.VITE_DEMO_PASSWORD) return null
   return (
     <div className="mt-5 w-full rounded-2xl border border-edge/10 bg-surface/50 px-3 py-3">
       <p className="mb-2 flex items-center gap-1 text-xs font-semibold text-ink-muted"><Sparkles size={13} aria-hidden /> Accesos rápidos de prueba</p>

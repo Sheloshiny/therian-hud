@@ -1,26 +1,12 @@
 -- =====================================================================
 -- Therian Hub · Seed (catálogos + datos mock aprobados)
 -- Se ejecuta con `supabase db reset` o pegándolo en el SQL Editor.
--- Es idempotente: se puede correr más de una vez.
+-- Es idempotente y no toca datos de usuarios reales: se puede correr más de una vez.
 -- Los usuarios (Luna, Mateo, Tomi, Admin) NO se siembran acá: viven en
 -- Supabase Auth. Ver README → «Cuentas de prueba».
 -- =====================================================================
 
--- ---------- Catálogos ----------
-insert into public.especies (nombre, es_ave) values
-  ('Lobo', false), ('Zorro', false), ('Gato', false), ('Perro', false), ('Coyote', false), ('Tigre', false),
-  ('Oso', false), ('Ciervo', false), ('Conejo', false), ('Mapache', false), ('Dragón', false), ('Serpiente', false),
-  ('Búho', true), ('Cuervo', true), ('Halcón', true), ('Murciélago', false)
-on conflict (nombre) do nothing;
-
-insert into public.ciudades (nombre, lat, lng) values
-  ('Buenos Aires', -34.6, -58.38), ('La Plata', -34.92, -57.95), ('Rosario', -32.95, -60.64),
-  ('Córdoba', -31.42, -64.18), ('Mendoza', -32.89, -68.84), ('Mar del Plata', -38.0, -57.56),
-  ('Montevideo', -34.9, -56.16)
-on conflict (nombre) do nothing;
-
-insert into public.actividades (nombre) values ('Ladridos'), ('Caminatas'), ('Dormir'), ('Comer')
-on conflict (nombre) do nothing;
+-- Los catálogos (especies, ciudades, actividades) viven en la migración 4.
 
 -- ---------- Diccionario base de insultos (REQ-09) ----------
 insert into public.palabras_prohibidas (palabra) values
@@ -97,9 +83,9 @@ on conflict do nothing;
 
 -- ---------- Encuentros presenciales de ejemplo ----------
 insert into public.presenciales (id, creador_nombre, titulo, lugar, ciudad, fecha, hora, privado, created_at) values
-  ('c0000000-0000-4000-8000-000000000001', 'Aldana', 'Therian Walk en el bosque', 'Bosques de Palermo, entrada principal', 'Buenos Aires', '2026-12-12', '10:00', false, now() - interval '3 hours'),
-  ('c0000000-0000-4000-8000-000000000002', 'Nahuel', 'Mateada de manada',         'Plaza Moreno',                         'La Plata',     '2026-12-19', '17:00', false, now() - interval '26 hours'),
-  ('c0000000-0000-4000-8000-000000000003', 'Eze',    'Encuentro reservado +18',   'Lugar a coordinar por chat',           'Buenos Aires', '2026-12-20', '22:00', true,  now() - interval '11 hours')
+  ('c0000000-0000-4000-8000-000000000001', 'Aldana', 'Therian Walk en el bosque', 'Bosques de Palermo, entrada principal', 'Buenos Aires', current_date + 12, '10:00', false, now() - interval '3 hours'),
+  ('c0000000-0000-4000-8000-000000000002', 'Nahuel', 'Mateada de manada',         'Plaza Moreno',                         'La Plata',     current_date + 19, '17:00', false, now() - interval '26 hours'),
+  ('c0000000-0000-4000-8000-000000000003', 'Eze',    'Encuentro reservado +18',   'Lugar a coordinar por chat',           'Buenos Aires', current_date + 20, '22:00', true,  now() - interval '11 hours')
 on conflict (id) do nothing;
 
 -- ---------- Alertas de therians perdidos de ejemplo ----------
@@ -124,4 +110,6 @@ values ('e0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-0000000
 on conflict (id) do nothing;
 
 -- Los triggers generaron avisos de «nuevo encuentro/sala» al sembrar: se limpian.
-delete from public.notificaciones;
+-- Solo los del seed: son de audiencia «todos» y sin creador (excluir_id NULL).
+-- Las notificaciones reales siempre tienen creador, así que no se tocan.
+delete from public.notificaciones where audiencia = 'todos' and excluir_id is null;

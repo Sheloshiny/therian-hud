@@ -7,12 +7,14 @@ supabase/
 ├── migrations/
 │   ├── 20261130000001_esquema.sql           ← tablas, tipos, índices
 │   ├── 20261130000002_funciones_triggers.sql ← reglas de negocio, filtro anti-insultos, notificaciones, RPC
-│   └── 20261130000003_rls_realtime.sql      ← seguridad por fila, vistas, publicación Realtime
+│   ├── 20261130000003_rls_realtime.sql      ← seguridad por fila, vistas, publicación Realtime
+│   └── 20261130000004_hardening.sql         ← catálogos, funciones internas privadas, completar fecha, correcciones de auditoría
 ├── seed.sql                                  ← catálogos + los 14 perfiles mock + contenido de ejemplo
 └── README.md
 ```
 
-> ⚠️ **Sin probar contra un Postgres real.** Lo escribí sin acceso a una base para ejecutarlo. Corré las migraciones primero en un proyecto de prueba (o en una *branch*) antes de usarlo con datos reales. Abajo hay un smoke test.
+> ✅ **Probado en Postgres real (PGlite, PG 17 en WASM), con 46 verificaciones:** las 4 migraciones y el seed corren de punta a punta, son re-ejecutables (idempotentes), y se comprobaron RLS, permisos por columna, filtro anti-insultos, Modo Patita, alta de usuarios y los RPC con distintos roles (`anon`, `authenticated`, admin).
+> ⚠️ **Todavía no probado contra Supabase real:** Auth (OAuth/email), PostgREST y Realtime no se ejecutaron. Corré primero todo en un proyecto de prueba (o *branch*) antes de usar datos reales. Abajo hay un smoke test.
 
 ---
 
@@ -24,13 +26,13 @@ supabase/
 npm i -g supabase            # o: npx supabase ...
 supabase login
 supabase link --project-ref <tu-project-ref>
-supabase db push             # aplica las 3 migraciones en orden
+supabase db push             # aplica las 4 migraciones en orden
 psql "<connection-string>" -f supabase/seed.sql   # o pegá seed.sql en el SQL Editor
 ```
 
 En local: `supabase start` y después `supabase db reset` (aplica migraciones + `seed.sql` solo).
 
-**Opción B · Dashboard**: SQL Editor → pegá y ejecutá **en este orden** los archivos `…0001`, `…0002`, `…0003` y por último `seed.sql`.
+**Opción B · Dashboard**: SQL Editor → pegá y ejecutá **en este orden** los archivos `…0001`, `…0002`, `…0003`, `…0004` y por último `seed.sql` (el seed necesita los catálogos que crea la migración 4).
 
 ---
 
@@ -106,9 +108,9 @@ Lo que antes hacía el front (y se podía saltear) ahora no se puede esquivar:
 > **Ojo con `CLAUDE.md`:** el proyecto prohíbe librerías nuevas. `@supabase/supabase-js` es una dependencia nueva, así que **necesita tu aprobación explícita**. No toqué el código de la app.
 
 ```ts
-// src/lib/supabase.ts
+// src/supabaseClient.ts (variables en .env.local; ver .env.example)
 import { createClient } from '@supabase/supabase-js'
-export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY)
+export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY)
 ```
 
 **Escribir = RPC.** Devuelven la misma forma que `Resultado<T>`:
@@ -157,6 +159,7 @@ Tablas publicadas en Realtime: `mensajes, salas, sala_miembros, virtuales, virtu
 | `crearSala` / `alternarSala` / `enviarMensaje` | `crear_sala` / `alternar_sala` / `enviar_mensaje` |
 | `hacerMatch` / `descartarPerfil` | `hacer_match` / `descartar_perfil` |
 | `activarPatita` | `activar_patita` |
+| (cuentas OAuth) completar fecha de nacimiento, **una sola vez** | `completar_fecha_nacimiento` |
 | `quitarEtiquetaTherianfobico` / `actualizarDiccionario` | `quitar_etiqueta_therianfobico` / `actualizar_diccionario` |
 | `reportarProblema` / `marcarNotificacionesLeidas` | `reportar_problema` / `marcar_notificaciones_leidas` |
 | `permisos(u)` | no hace falta RPC: salen de `v_perfiles` (`es_therian`, `edad`, `rol`) + `perfiles_privados.patita` |
@@ -168,7 +171,9 @@ await supabase.auth.signUp({
   email, password,
   options: { data: { nombre, birth_date: '2001-05-14', es_therian: true, novedades: false, acepto_terminos: true, ciudad: 'Rosario' } },
 })
-// El trigger handle_new_user crea profiles + perfiles_privados y rechaza menores de 13.
+// El trigger handle_new_user crea profiles + perfiles_privados. Con email la fecha es OBLIGATORIA
+// y se rechazan menores de 13. Las cuentas OAuth entran sin fecha y la completan con
+// completar_fecha_nacimiento() (hasta entonces se las trata como menores de 18).
 ```
 
 ---
@@ -216,10 +221,10 @@ Para probar RPC como un usuario real, hacelo desde el front (o con `supabase-js`
 - **Respuestas automáticas del chat 1 a 1** (`simularRespuesta` en `ServicioChat`): no están en el backend. Los matches con los 14 perfiles mock reciben solo el saludo inicial. Si querés que "contesten", va en una Edge Function o se mantiene en el cliente.
 - **Nombre de un chat 1 a 1:** `salas.nombre` guarda el rótulo desde el punto de vista de quien lo abrió. Cuando un 1 a 1 tiene dos personas reales, el front debería mostrar el nombre **de la otra** (join `sala_miembros → profiles`).
 - **Miembros de los encuentros de ejemplo:** los virtuales sembrados quedan sin miembros (los nombres del mock no son cuentas reales).
-- **Login social:** Google, X y Facebook se configuran en *Authentication → Providers*. Verificá si **Bluesky** está disponible como proveedor nativo en tu proyecto; si no, necesita un flujo propio. Las cuentas OAuth llegan **sin `birth_date`**: se las trata como menores de 18 (sin Modo Patita) hasta que completen su fecha de nacimiento.
-- **Cambiar la fecha de nacimiento** no se permite desde el cliente (evita desbloquear el +18 editándola). Debería pasar por soporte/admin.
+- **Login social:** Google, X y Facebook se configuran en *Authentication → Providers*. Verificá si **Bluesky** está disponible como proveedor nativo en tu proyecto; si no, necesita un flujo propio. Las cuentas OAuth llegan **sin `birth_date`**: se las trata como menores de 18 (sin Modo Patita) hasta que la carguen con `completar_fecha_nacimiento()`. El front debe pedirla tras el primer ingreso.
+- **Cambiar la fecha de nacimiento** no se permite desde el cliente: se carga una sola vez y una corrección posterior la hace soporte con acceso de servicio.
 - **Cambio de contraseña / de cuenta** → `supabase.auth.updateUser` / `signOut` + `signIn`. «Recordarme» → persistencia de sesión del cliente.
-- **Eventos `DELETE` de Realtime no se filtran por RLS:** llegan solo identificadores/claves. Por eso no hay datos sensibles en las claves primarias.
+- **Eventos `DELETE` de Realtime no se filtran por RLS:** llegan solo con la clave primaria (el front debe reconciliar borrados por `id`, sin filtrar por `sala_id`). Por eso no hay datos sensibles en las claves primarias.
 - **Retención de notificaciones:** el front guardaba las últimas 80. En la base crecen sin límite; con `pg_cron`:
   ```sql
   select cron.schedule('limpiar-notificaciones', '0 4 * * *',
@@ -227,3 +232,5 @@ Para probar RPC como un usuario real, hacelo desde el front (o con `supabase-js`
   ```
 - **Escala de Realtime:** la política de `notificaciones` evalúa funciones por suscriptor. Está bien para un grupo piloto; si crece, conviene notificaciones por usuario (`audiencia = 'usuario'`) en vez de difusión.
 - **Sin clave de servicio en el front:** usá solo la `anon key`. La `service_role` nunca va en el cliente.
+- **Funciones nuevas: no quedan expuestas por defecto.** La migración 4 quita `execute` a `anon`/`authenticated` para toda función futura. Cada RPC nuevo del cliente necesita su `grant execute on function … to authenticated;`.
+- **Pendiente de decisión de producto (no tocado):** (1) `v_perfiles` publica la **edad exacta de todos**, menores incluidos, junto a la ciudad: conviene mostrar solo un rango a menores de 18; además `hacer_match` abre chats 1 a 1 con usuarios reales sin consentimiento de la otra parte. (2) El diccionario inicial tiene términos ambiguos (`basura`, `forro`, `inutil`, `enfermo mental`): un solo falso positivo deja el cartel público «Therianfóbico» hasta que un admin lo quite. (3) No hay límite de frecuencia en RPC (mensajes, reportes, comentarios, contactar): conviene sumarlo antes de abrir a público. (4) `es_therian` es editable por el propio usuario.

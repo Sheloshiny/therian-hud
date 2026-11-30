@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom'
 import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Ban, Check, SearchX, X } from 'lucide-react'
-import { AVES, CIUDADES, ESPECIES, type Alcance } from './data'
+import { CIUDADES, ESPECIES, type Alcance } from './data'
 
 type Variante = 'primario' | 'secundario' | 'contorno' | 'peligro' | 'suave'
 
@@ -52,31 +52,38 @@ export function Fobico() {
   )
 }
 
-// Avatar local en SVG: cara + orejas según especie (sin imágenes externas)
+// Avatar local en SVG: silueta geométrica mínima por especie (formas planas, sin detalles ni imágenes externas)
+const OJOS = (y = 33, sep = 8) => (<><circle cx={32 - sep} cy={y} r="2.6" className="fill-ink" /><circle cx={32 + sep} cy={y} r="2.6" className="fill-ink" /></>)
+
+const FORMAS: Record<string, ReactNode> = {
+  Lobo: (<><polygon points="14,8 27,22 37,22 50,8 50,36 32,56 14,36" />{OJOS(32, 8)}</>),
+  Zorro: (<><polygon points="8,12 25,26 39,26 56,12 32,56" />{OJOS(33, 7)}</>),
+  Coyote: (<><polygon points="16,6 28,22 36,22 48,6 46,38 32,56 18,38" />{OJOS(32, 7)}</>),
+  Perro: (<><ellipse cx="15" cy="30" rx="6" ry="14" className="fill-ink" /><ellipse cx="49" cy="30" rx="6" ry="14" className="fill-ink" /><circle cx="32" cy="34" r="16" />{OJOS(32, 7)}<ellipse cx="32" cy="43" rx="3.4" ry="2.6" className="fill-ink" /></>),
+  Gato: (<><circle cx="32" cy="36" r="18" /><polygon points="15,28 16,8 30,20" /><polygon points="49,28 48,8 34,20" />{OJOS(35, 8)}</>),
+  Tigre: (<><circle cx="32" cy="36" r="18" /><polygon points="15,28 16,10 29,20" /><polygon points="49,28 48,10 35,20" /><rect x="30" y="19" width="4" height="9" rx="2" className="fill-ink" />{OJOS(37, 9)}</>),
+  Oso: (<><circle cx="32" cy="36" r="18" /><circle cx="15" cy="20" r="7" /><circle cx="49" cy="20" r="7" />{OJOS(34, 8)}</>),
+  Ciervo: (<><ellipse cx="32" cy="40" rx="15" ry="17" /><path d="M22 26 15 12M15 19h-4M42 26l7-14M49 19h4" fill="none" strokeWidth="3.5" strokeLinecap="round" className="stroke-surface" />{OJOS(38, 7)}</>),
+  Conejo: (<><ellipse cx="32" cy="42" rx="15" ry="14" /><ellipse cx="24" cy="18" rx="5" ry="15" /><ellipse cx="40" cy="18" rx="5" ry="15" />{OJOS(41, 7)}</>),
+  Mapache: (<><circle cx="32" cy="36" r="18" /><circle cx="17" cy="21" r="6" /><circle cx="47" cy="21" r="6" /><rect x="14" y="29" width="36" height="9" rx="4.5" className="fill-ink" /><circle cx="24" cy="33.5" r="2.4" className="fill-surface" /><circle cx="40" cy="33.5" r="2.4" className="fill-surface" /></>),
+  Dragón: (<><circle cx="32" cy="38" r="17" /><polygon points="18,26 14,8 28,20" /><polygon points="46,26 50,8 36,20" />{OJOS(36, 8)}</>),
+  Serpiente: (<><polygon points="32,12 52,36 32,56 12,36" />{OJOS(34, 7)}</>),
+  Búho: (<><circle cx="32" cy="36" r="19" /><polygon points="15,26 14,10 27,19" /><polygon points="49,26 50,10 37,19" /><circle cx="23" cy="34" r="7" className="fill-ink" /><circle cx="41" cy="34" r="7" className="fill-ink" /><circle cx="23" cy="34" r="2.6" className="fill-surface" /><circle cx="41" cy="34" r="2.6" className="fill-surface" /></>),
+  Cuervo: (<><circle cx="30" cy="34" r="19" /><polygon points="49,30 62,36 49,42" className="fill-ink" /><circle cx="26" cy="31" r="2.6" className="fill-ink" /></>),
+  Halcón: (<><circle cx="32" cy="34" r="19" /><polygon points="25,40 39,40 32,56" className="fill-ink" /><rect x="15" y="25" width="34" height="3.5" rx="1.75" className="fill-ink" />{OJOS(33, 8)}</>),
+  Murciélago: (<><ellipse cx="32" cy="40" rx="13" ry="14" /><polygon points="21,34 3,12 17,50" /><polygon points="43,34 61,12 47,50" />{OJOS(38, 6)}</>),
+}
+
 export function Avatar({ especies, color, size = 64, src }: { especies: string[]; color: string; size?: number; src?: string }) {
   if (src) return <img src={src} alt="Foto de perfil" width={size} height={size} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />
   const e = especies[0] ?? ''
-  const ave = AVES.includes(e)
-  const canido = ['Lobo', 'Zorro', 'Perro', 'Coyote'].includes(e)
-  const felino = ['Gato', 'Tigre', 'Murciélago'].includes(e)
-  const redondas = ['Oso', 'Mapache'].includes(e)
-  const largas = e === 'Conejo'
-  const cuernos = ['Dragón', 'Ciervo', 'Serpiente'].includes(e)
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label={e ? `Avatar de ${e}` : 'Avatar'} className="shrink-0">
+      <defs><clipPath id="av-clip"><circle cx="32" cy="32" r="30" /></clipPath></defs>
       <circle cx="32" cy="32" r="30" fill={color} />
-      <g className="fill-surface stroke-ink/40" strokeWidth="2" strokeLinejoin="round">
-        {canido && (<><path d="M14 30 12 8l16 12Z" /><path d="M50 30 52 8 36 20Z" /></>)}
-        {felino && (<><path d="M15 30 17 10l13 10Z" /><path d="M49 30 47 10 34 20Z" /></>)}
-        {largas && (<><rect x="18" y="2" width="9" height="26" rx="4.5" /><rect x="37" y="2" width="9" height="26" rx="4.5" /></>)}
-        {redondas && (<><circle cx="16" cy="19" r="7" /><circle cx="48" cy="19" r="7" /></>)}
-        {cuernos && (<path d="M20 22 14 6M44 22 50 6" fill="none" strokeWidth="3" strokeLinecap="round" />)}
-        <ellipse cx="32" cy="36" rx="19" ry="17" />
+      <g clipPath="url(#av-clip)" className="fill-surface">
+        {FORMAS[e] ?? (<><circle cx="32" cy="34" r="18" />{OJOS(33, 8)}</>)}
       </g>
-      <circle cx="25" cy="33" r="3" className="fill-ink" />
-      <circle cx="39" cy="33" r="3" className="fill-ink" />
-      {ave ? <path d="M27 40h10l-5 8Z" className="fill-warn stroke-ink/40" strokeWidth="2" strokeLinejoin="round" /> : <path d="M28 42q4 4 8 0" fill="none" className="stroke-ink" strokeWidth="2.5" strokeLinecap="round" />}
-      {!ave && e && <ellipse cx="32" cy="39" rx="2.5" ry="2" className="fill-ink" />}
     </svg>
   )
 }

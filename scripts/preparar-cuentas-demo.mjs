@@ -31,7 +31,8 @@ for (const c of CUENTAS) {
   const uid = ses.user.id
 
   const up = await sb.from('profiles').update({ nombre: c.nombre, es_therian: c.therian }).eq('id', uid)
-  up.error ? falla(`perfil: ${msg(up.error)}`) : console.log(`    ✓ perfil (es_therian = ${c.therian})`)
+  if (up.error) falla(`perfil: ${msg(up.error)}`)
+  else console.log(`    ✓ perfil (es_therian = ${c.therian})`)
 
   const f = await sb.rpc('completar_fecha_nacimiento', { p_fecha: c.nace })
   if (f.error) falla(`fecha: ${msg(f.error)}`)
@@ -48,7 +49,8 @@ for (const c of CUENTAS) {
     if (t.error) { falla(`crear therian: ${msg(t.error)}`); continue }
     const te = await sb.from('therian_especies').insert({ therian_id: t.data.id, especie_id: esp.data.id })
     const act = await sb.from('profiles').update({ therian_activo_id: t.data.id }).eq('id', uid)
-    te.error || act.error ? falla(`especie/activo: ${msg(te.error ?? act.error)}`) : console.log(`    ✓ therian ${c.th.nombre} (${c.th.especie}) activo`)
+    if (te.error || act.error) falla(`especie/activo: ${msg(te.error ?? act.error)}`)
+    else console.log(`    ✓ therian ${c.th.nombre} (${c.th.especie}) activo`)
   }
 }
 

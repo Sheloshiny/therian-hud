@@ -3,7 +3,7 @@ import { CheckCircle2, Shield, UserRound } from 'lucide-react'
 import type { CategoriaReporte } from '../data'
 import { validarCambioClave } from '../domain/profiles/credenciales'
 import { Aviso, Btn, Chip, Modal, inputCls } from '../ui'
-import { comunidad, useMe, useStore } from '../store'
+import { useMe, useStore } from '../store'
 import { BotonCTA } from './BotonCTA'
 import { CampoFlotante } from './CampoFlotante'
 
@@ -96,14 +96,14 @@ const CATEGORIAS: { id: CategoriaReporte; label: string }[] = [
 
 /** Reporte de problemas: se guarda de forma persistente y avisa al Administrador. */
 export function ReportarProblema({ onClose }: { onClose: () => void }) {
-  const me = useMe()
+  const { reportarProblema } = useStore()
   const [cat, setCat] = useState<CategoriaReporte>('bug-visual')
   const [detalle, setDetalle] = useState('')
   const [error, setError] = useState('')
   const [hecho, setHecho] = useState(false)
-  const enviar = (e: FormEvent) => {
+  const enviar = async (e: FormEvent) => {
     e.preventDefault()
-    const r = comunidad.reportarProblema(me, cat, detalle)
+    const r = await reportarProblema(cat, detalle)
     if (r.ok) setHecho(true)
     else setError(r.motivo)
   }

@@ -6,7 +6,7 @@ import { modoSupabase } from './supabaseClient'
 import { DEMO_IDS, StoreContext, type Store } from './store'
 
 const CLAVE_SESION = 'therianhub-v2-sesion'
-const { repo, gateway, auth, alertas, encuentros, salas } = servicios
+const { repo, gateway, auth, alertas, encuentros, salas, notificaciones, soporte } = servicios
 const DEMO_CLAVE = import.meta.env.VITE_DEMO_PASSWORD as string | undefined
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -16,6 +16,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [recordar, setRecordar] = useState(true)
   const [cargandoSesion, setCargandoSesion] = useState(modoSupabase)
   const [errorRemoto, setErrorRemoto] = useState<string | null>(null)
+  const [fobicosRemotos, setFobicosRemotos] = useState<{ id: string; nombre: string }[] | null>(null)
 
   // «Recordarme»: si está apagado, la sesión vive solo mientras la pestaña esté abierta.
   useEffect(() => {
@@ -37,7 +38,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /** Pone al usuario de Supabase en el estado de la app (la UI sigue leyendo `db.users`). */
   const entrar = useCallback((u: User) => {
-    repo.mutar((d) => ({ ...d, users: [...d.users.filter((x) => x.id !== u.id), u], perdidos: [], virtuales: [], presenciales: [], salas: [] }))
+    repo.mutar((d) => ({ ...d, users: [...d.users.filter((x) => x.id !== u.id), u], perdidos: [], virtuales: [], presenciales: [], salas: [], notificaciones: [], reportes: [], auditoria: [] }))
     setErrorRemoto(null)
     setSesion(u.id)
   }, [])
@@ -60,6 +61,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     else setErrorRemoto(r.motivo)
   }, [])
 
+  const refrescarNotificaciones = useCallback(async (uid: string) => {
+    const r = await notificaciones.listar(uid)
+    if (r.ok) { repo.mutar((d) => ({ ...d, notificaciones: r.valor })); setErrorRemoto(null) }
+    else setErrorRemoto(r.motivo)
+  }, [])
+
+  const refrescarAdmin = useCallback(async () => {
+    const r = await soporte.cargarAdmin()
+    if (!r.ok) { setErrorRemoto(r.motivo); return }
+    if (!r.valor) return
+    const a = r.valor
+    repo.mutar((d) => ({ ...d, palabrasProhibidas: a.palabras, auditoria: a.auditoria, reportes: a.reportes }))
+    setFobicosRemotos(a.fobicos)
+    setErrorRemoto(null)
+  }, [])
+
   const sincronizarUsuario = useCallback(async () => {
     if (!auth || !me) return
     const r = await auth.refrescarUsuario(me.id, me.email)
@@ -77,7 +94,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       else if (r.valor) entrar(r.valor)
       setCargandoSesion(false)
     })
-    const baja = auth.alCerrarSesion(() => { setSesion(null); repo.mutar((d) => ({ ...d, perdidos: [], virtuales: [], presenciales: [], salas: [] })) })
+    const baja = auth.alCerrarSesion(() => { setSesion(null); setFobicosRemotos(null); repo.mutar((d) => ({ ...d, perdidos: [], virtuales: [], presenciales: [], salas: [], notificaciones: [], reportes: [], auditoria: [] })) })
     return () => { vivo = false; baja() }
   }, [entrar])
 
@@ -90,8 +107,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const bajaAlertas = alertas.suscribir(() => { void refrescarAlertas() })
     const bajaEncuentros = encuentros.suscribir(() => { void refrescarEncuentros() })
     const bajaSalas = salas.suscribir(() => { void refrescarSalas(sesion) })
-    return () => { bajaAlertas(); bajaEncuentros(); bajaSalas() }
-  }, [sesion, refrescarAlertas, refrescarEncuentros, refrescarSalas])
+    void refrescarNotificaciones(sesion)
+    const bajaNotif = notificaciones.suscribir(() => { void refrescarNotificaciones(sesion) })
+    return () => { bajaAlertas(); bajaEncuentros(); bajaSalas(); bajaNotif() }
+  }, [sesion, refrescarAlertas, refrescarEncuentros, refrescarSalas, refrescarNotificaciones])
+
+  // Panel de administración (solo rol Administrador).
+  const esAdmin = me?.rol === 'admin'
+  useEffect(() => {
+    if (!auth || !sesion || !esAdmin) return
+    void refrescarAdmin()
+    return soporte.suscribirAdmin(() => { void refrescarAdmin() })
+  }, [sesion, esAdmin, refrescarAdmin])
 
   const loginRemoto = useCallback(async (email: string, clave: string): Promise<string | null> => {
     if (!auth) return null
@@ -142,9 +169,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /** Tras escribir en Supabase se relee todo: lo que se ve es lo que quedó guardado en la base. */
   const tras = useCallback(async <T,>(r: Resultado<T>): Promise<Resultado<T>> => {
-    if (auth) await Promise.all([refrescarAlertas(), refrescarEncuentros(), me ? refrescarSalas(me.id) : null, sincronizarUsuario()])
+    if (auth) await Promise.all([refrescarAlertas(), refrescarEncuentros(), me ? refrescarSalas(me.id) : null, me ? refrescarNotificaciones(me.id) : null, me?.rol === 'admin' ? refrescarAdmin() : null, sincronizarUsuario()])
     return r
-  }, [refrescarAlertas, refrescarEncuentros, refrescarSalas, sincronizarUsuario, me])
+  }, [refrescarAlertas, refrescarEncuentros, refrescarSalas, refrescarNotificaciones, refrescarAdmin, sincronizarUsuario, me])
 
   const store: Store = {
     db,
@@ -167,10 +194,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     enviarMensaje: async (id, texto) => (me ? tras(await salas.enviarMensaje(me, id, texto)) : fallo('Tenés que iniciar sesión.')),
     hacerMatch: async (id) => (me ? tras(await salas.hacerMatch(me, id)) : fallo('Tenés que iniciar sesión.')),
     contactarAlerta: async (id) => (me ? tras(await salas.contactarAlerta(me, id)) : fallo('Tenés que iniciar sesión.')),
+    fobicosRemotos,
+    marcarNotificacionesLeidas: async () => { if (me) await tras(await notificaciones.marcarLeidas(me)) },
+    reportarProblema: async (c, d) => (me ? tras(await soporte.reportarProblema(me, c, d)) : fallo('Tenés que iniciar sesión.')),
+    actualizarDiccionario: async (p) => (me ? tras(await soporte.actualizarDiccionario(me, p)) : fallo('Tenés que iniciar sesión.')),
+    quitarEtiquetaTherianfobico: async (id) => (me ? tras(await soporte.quitarEtiquetaTherianfobico(me, id)) : fallo('Tenés que iniciar sesión.')),
+    activarPatita: async (a) => (me ? tras(await soporte.activarPatita(me, a)) : fallo('Tenés que iniciar sesión.')),
     logout: () => {
       if (auth) {
         void auth.cerrarSesion().then((r) => { if (!r.ok) setErrorRemoto(r.motivo) })
-        repo.mutar((d) => ({ ...d, perdidos: [], virtuales: [], presenciales: [], salas: [] }))
+        repo.mutar((d) => ({ ...d, perdidos: [], virtuales: [], presenciales: [], salas: [], notificaciones: [], reportes: [], auditoria: [] }))
+        setFobicosRemotos(null)
       }
       setSesion(null)
     },

@@ -1,4 +1,4 @@
-import type { AlertaTherianPerdido, Presencial, Respuesta, Sala, User, Virtual } from '../../data'
+import type { AlertaTherianPerdido, CategoriaReporte, Notificacion, Presencial, RegistroAuditoria, ReporteProblema, Respuesta, Sala, User, Virtual } from '../../data'
 import type { DatosAlerta, DatosPresencial, DatosSala, DatosVirtual, Resultado } from '../tipos'
 
 export interface ResultadoRegistro {
@@ -52,4 +52,31 @@ export interface IServicioChat {
   /** Abre (o reutiliza) el 1 a 1 con quien publicó una alerta; devuelve el id de la sala. */
   contactarAlerta(u: User, alertaId: string): Promise<Resultado<string>>
   suscribir(alCambiar: () => void): () => void
+}
+
+/** La Campana. Local (`db.notificaciones`) o remota (`v_notificaciones`). */
+export interface IServicioNotificaciones {
+  listar(uid: string): Promise<Resultado<Notificacion[]>>
+  marcarLeidas(u: User): Promise<Resultado>
+  suscribir(alCambiar: () => void): () => void
+}
+
+/** Datos de administración que solo lee el rol Administrador. */
+export interface DatosAdmin {
+  palabras: string[]
+  auditoria: RegistroAuditoria[]
+  reportes: ReporteProblema[]
+  /** Usuarios con el cartel «Therianfóbico». */
+  fobicos: { id: string; nombre: string }[]
+}
+
+/** Moderación, soporte y Modo Patita. Local (Proxy de seguridad) o remoto (RPC de Supabase). */
+export interface IServicioSoporte {
+  /** Solo para Administrador; en local devuelve `null` (la UI lee `db`). */
+  cargarAdmin(): Promise<Resultado<DatosAdmin | null>>
+  reportarProblema(u: User, categoria: CategoriaReporte, detalle: string): Promise<Resultado>
+  actualizarDiccionario(admin: User, palabras: string[]): Promise<Resultado>
+  quitarEtiquetaTherianfobico(admin: User, objetivoId: string): Promise<Resultado>
+  activarPatita(u: User, activo: boolean): Promise<Resultado>
+  suscribirAdmin(alCambiar: () => void): () => void
 }

@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { DB, EstadoPerdido, Respuesta, User } from './data'
+import type { CategoriaReporte, DB, EstadoPerdido, Respuesta, User } from './data'
 import { servicios } from './domain/container'
 import { PerfilTherianBuilder } from './domain/profiles/PerfilTherianBuilder'
 import type { DatosAlerta, DatosPresencial, DatosSala, DatosVirtual, Resultado } from './domain/tipos'
@@ -32,6 +32,13 @@ export interface Store {
   enviarMensaje: (salaId: string, texto: string) => Promise<Resultado>
   hacerMatch: (perfilId: string) => Promise<Resultado<string>>
   contactarAlerta: (alertaId: string) => Promise<Resultado<string>>
+  /** Usuarios con cartel «Therianfóbico» leídos de la base (solo Administrador, modo Supabase); `null` en local. */
+  fobicosRemotos: { id: string; nombre: string }[] | null
+  marcarNotificacionesLeidas: () => Promise<void>
+  reportarProblema: (categoria: CategoriaReporte, detalle: string) => Promise<Resultado>
+  actualizarDiccionario: (palabras: string[]) => Promise<Resultado>
+  quitarEtiquetaTherianfobico: (objetivoId: string) => Promise<Resultado>
+  activarPatita: (activo: boolean) => Promise<Resultado>
   logout: () => void
   updateMe: (patch: Partial<User>) => void
   alternarOscuro: () => void

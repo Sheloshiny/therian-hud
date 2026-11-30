@@ -268,6 +268,7 @@ Para probar RPC como un usuario real, hacelo desde el front (o con `supabase-js`
 ### 6.2 URLs permitidas (Supabase → Authentication → URL Configuration)
 - **Site URL**: la URL de producción (p. ej. `https://tu-sitio.netlify.app` o tu dominio).
 - **Redirect URLs** (una por línea): `https://tu-sitio.netlify.app/**`, `http://localhost:5173/**` y, si usás *deploy previews*, `https://*--tu-sitio.netlify.app/**`.
+Para probar con el celular por Wi‑Fi (`npm run dev` ya expone la red), sumá también `http://192.168.*.*:5173/**` (o tu IP exacta). Solo hace falta para **Google**: el login con correo y los accesos rápidos no usan redirecciones. En Netlify los accesos rápidos solo cargan el correo (no hay `VITE_DEMO_PASSWORD` a propósito) y escribís la clave de prueba; si el sitio dice «Modo LOCAL» en la consola, faltan `VITE_USE_SUPABASE=true`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en Netlify y hay que volver a desplegar.
 La app vuelve a `window.location.origin`, así que el mismo código sirve en local y en Netlify; si el origen no está en la lista, Supabase redirige al *Site URL* y parece que «no entra».
 
 ### 6.3 Netlify

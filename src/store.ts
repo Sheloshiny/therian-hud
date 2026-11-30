@@ -8,6 +8,14 @@ import type { DatosAlerta, DatosPresencial, DatosSala, DatosVirtual, Resultado }
 export type DemoKind = 'therian' | 'no-therian' | 'menor' | 'admin'
 export const DEMO_IDS: Record<DemoKind, string> = { therian: 'u-ther', 'no-therian': 'u-no', menor: 'u-menor', admin: 'u-admin' }
 
+/** Correos de las 4 cuentas reales de Supabase Auth detrás de los accesos rápidos (no dependen de lo que haya en localStorage). */
+export const DEMO_EMAILS: Record<DemoKind, string> = {
+  therian: 'luna@therianhub.app',
+  'no-therian': 'mateo@therianhub.app',
+  menor: 'tomi@therianhub.app',
+  admin: 'admin@therianhub.app',
+}
+
 export interface Store {
   db: DB
   me: User | null

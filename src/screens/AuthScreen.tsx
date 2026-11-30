@@ -1,11 +1,11 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, ChevronDown, Compass, PawPrint, Shield, ShieldCheck, Sparkles, Users } from 'lucide-react'
 import { Aviso, Btn, Modal, Segmentado, SelectorAlcance, SelectorEspecies, inputCls, Campo } from '../ui'
 import { CIUDADES, ESPECIES, type Alcance } from '../data'
 import { PROVEEDORES, type ProveedorOAuth } from '../domain/adapters/OAuthProviderAdapter'
 import { calcularEdad, evaluarNacimiento } from '../domain/profiles/edad'
 import { ErrorPerfil, PerfilTherianBuilder } from '../domain/profiles/PerfilTherianBuilder'
-import { DEMO_IDS, oauth, useStore, type DemoKind } from '../store'
+import { DEMO_EMAILS, DEMO_IDS, oauth, useStore, type DemoKind } from '../store'
 import { BotonCTA } from '../components/BotonCTA'
 import { BrandLogo } from '../components/BrandLogo'
 import { BotonTema } from '../components/Cabecera'
@@ -57,6 +57,7 @@ function scrollToSection(id: string) {
 export function AuthScreen() {
   const { cargandoSesion, errorRemoto, modoRemoto } = useStore()
   const [modo, setModo] = useState<Modo>('login')
+  const [precarga, setPrecarga] = useState<{ email: string; n: number } | null>(null)
   const irAcceso = (m: Modo) => { setModo(m); scrollToSection('acceso') }
   const enlace = 'group relative inline-flex min-h-11 items-center whitespace-nowrap px-3 text-sm font-semibold text-ink-soft transition-colors hover:text-brand focus-visible:text-brand'
 
@@ -120,8 +121,8 @@ export function AuthScreen() {
           <BrandLogo tamano="lg" className="auth-app-logo mb-5" />
           {modoRemoto && <p className="mb-3 text-center text-xs font-semibold text-ink-muted">Modo Supabase: las cuentas y alertas son reales</p>}
           {errorRemoto && <div className="mb-3 w-full"><Aviso>{errorRemoto}</Aviso></div>}
-          {modo === 'login' ? <Login modo={modo} setModo={setModo} /> : <Registro modo={modo} setModo={setModo} />}
-          <AccesosDemo />
+          {modo === 'login' ? <Login modo={modo} setModo={setModo} precarga={precarga} /> : <Registro modo={modo} setModo={setModo} />}
+          <AccesosDemo alPrecargar={(email) => { setModo('login'); setPrecarga((p) => ({ email, n: (p?.n ?? 0) + 1 })) }} />
         </div>
       </section>
 
@@ -216,30 +217,37 @@ function AccesoSocial() {
       </div>
       <div className="grid grid-cols-4 gap-2">
         {PROVEEDORES.map((p) => (
-          <button key={p.id} type="button" disabled={!!pendiente} onClick={() => entrar(p.id, p.nombre)} aria-label={`Continuar con ${p.nombre}`} title={p.nombre}
+          <button key={p.id} type="button" disabled={!!pendiente || (modoRemoto && p.id !== 'google')} onClick={() => entrar(p.id, p.nombre)} aria-label={`Continuar con ${p.nombre}`} title={modoRemoto && p.id !== 'google' ? `${p.nombre}: próximamente` : p.nombre}
             className="grid min-h-12 place-items-center rounded-2xl border border-edge/20 bg-surface/80 text-ink transition hover:-translate-y-0.5 hover:bg-surface-field active:scale-95 disabled:opacity-60">
             <LogoProveedor id={p.id} />
           </button>
         ))}
       </div>
+      {modoRemoto && <p className="mt-2 text-center text-xs text-ink-muted">Por ahora el acceso social real es solo con Google; el resto se habilita pronto.</p>}
       {pendiente && <p className="mt-3 text-center text-sm font-semibold text-ink-soft" role="status">Conectando con {pendiente}…{!modoRemoto && ' (simulación de acceso, sin servidor)'}</p>}
       {error && <div className="mt-3"><Aviso>{error}</Aviso></div>}
     </div>
   )
 }
 
-function AccesosDemo() {
+function AccesosDemo({ alPrecargar }: { alPrecargar: (email: string) => void }) {
   const { loginId, modoRemoto } = useStore()
   const [error, setError] = useState('')
-  // En modo Supabase los chips entran con cuentas reales usando VITE_DEMO_PASSWORD, que queda dentro del paquete público:
-  // si no está definida (producción/Netlify) no se muestran.
-  if (modoRemoto && !import.meta.env.VITE_DEMO_PASSWORD) return null
+  // En modo Supabase los chips entran con cuentas reales usando VITE_DEMO_PASSWORD, que queda dentro del paquete público.
+  // Sin esa variable (producción/Netlify) no hay clave que enviar: el chip carga el correo en el formulario y se escribe la clave.
+  const sinClave = modoRemoto && !import.meta.env.VITE_DEMO_PASSWORD
+  const pulsar = (k: DemoKind) => {
+    setError('')
+    if (sinClave) { alPrecargar(DEMO_EMAILS[k]); return }
+    void loginId(DEMO_IDS[k]).then((e) => { if (e) setError(e) })
+  }
   return (
     <div className="mt-5 w-full rounded-2xl border border-edge/10 bg-surface/50 px-3 py-3">
       <p className="mb-2 flex items-center gap-1 text-xs font-semibold text-ink-muted"><Sparkles size={13} aria-hidden /> Accesos rápidos de prueba</p>
+      {sinClave && <p className="mb-2 text-xs text-ink-muted">Tocá una cuenta: se carga su correo y solo escribís la clave de prueba.</p>}
       <div className="grid grid-cols-2 gap-2">
         {DEMOS.map((d) => (
-          <button key={d.k} type="button" onClick={() => { setError(''); void loginId(DEMO_IDS[d.k]).then((e) => { if (e) setError(e) }) }}
+          <button key={d.k} type="button" onClick={() => pulsar(d.k)}
             className="flex min-h-11 items-center justify-center gap-1 rounded-full border border-edge/20 bg-surface-field/80 px-2 text-xs font-semibold text-ink-soft transition hover:border-brand hover:text-brand">
             {d.k === 'admin' && <Shield size={13} aria-hidden />}{d.label}
           </button>
@@ -250,7 +258,7 @@ function AccesosDemo() {
   )
 }
 
-function Login({ modo, setModo }: { modo: Modo; setModo: (m: Modo) => void }) {
+function Login({ modo, setModo, precarga }: { modo: Modo; setModo: (m: Modo) => void; precarga: { email: string; n: number } | null }) {
   const { login } = useStore()
   const [email, setEmail] = useState('')
   const [pass, setPass] = useState('')
@@ -260,6 +268,8 @@ function Login({ modo, setModo }: { modo: Modo; setModo: (m: Modo) => void }) {
   const [enfoque, setEnfoque] = useState(false)
   const [cargando, setCargando] = useState(false)
   const [errorCred, setErrorCred] = useState('')
+
+  useEffect(() => { if (precarga) { setEmail(precarga.email); setPass(''); setErrorCred('') } }, [precarga])
 
   const emailOk = EMAIL_OK.test(email.trim())
   const passOk = pass.length >= 4

@@ -3,7 +3,7 @@ import type { Perfil, User } from './data'
 import { servicios } from './domain/container'
 import { fallo, ok, type Resultado } from './domain/tipos'
 import { modoSupabase } from './supabaseClient'
-import { DEMO_IDS, StoreContext, type Store } from './store'
+import { DEMO_EMAILS, DEMO_IDS, StoreContext, type DemoKind, type Store } from './store'
 
 const CLAVE_SESION = 'therianhub-v2-sesion'
 const { repo, gateway, auth, alertas, encuentros, salas, notificaciones, soporte, descubrir } = servicios
@@ -156,12 +156,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async (id: string): Promise<string | null> => {
       if (!auth) { setRecordar(true); setSesion(id); return null }
       // Con Supabase los accesos rápidos son cuentas REALES de Auth (ver supabase/README.md §5).
-      const demo = Object.values(DEMO_IDS).includes(id) ? db.users.find((x) => x.id === id) : undefined
-      if (!demo) return 'Con Supabase no se puede cambiar de cuenta desde acá: cerrá sesión y entrá con la otra cuenta.'
-      if (!DEMO_CLAVE) return 'Falta VITE_DEMO_PASSWORD en .env.local para usar los accesos rápidos con Supabase.'
-      return loginRemoto(demo.email, DEMO_CLAVE)
+      // El correo sale de una tabla fija, no de `db.users`: así funciona igual en un celular con el almacenamiento vacío o viejo.
+      const tipo = (Object.keys(DEMO_IDS) as DemoKind[]).find((k) => DEMO_IDS[k] === id)
+      if (!tipo) return 'Con Supabase no se puede cambiar de cuenta desde acá: cerrá sesión y entrá con la otra cuenta.'
+      if (!DEMO_CLAVE) return 'Este sitio no incluye la clave de prueba: escribila en el formulario con el correo que quedó cargado.'
+      return loginRemoto(DEMO_EMAILS[tipo], DEMO_CLAVE)
     },
-    [db.users, loginRemoto],
+    [loginRemoto],
   )
 
   const registrar = useCallback(async (u: User): Promise<string | null> => {

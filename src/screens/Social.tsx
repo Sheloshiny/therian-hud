@@ -1,34 +1,41 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowLeft, CalendarPlus, Check, Lock, MessageSquare, Plus, Send, ShieldAlert, User, Users } from 'lucide-react'
-import { Aviso, Btn, Campo, Chip, Fobico, Modal, Vacio, inputCls } from '../ui'
-import { ACTIVIDADES, CIUDADES, PALABRA_SUGERIDA, type Sala } from '../data'
+import { ArrowLeft, CalendarPlus, Lock, LogOut, MessageSquare, Send, ShieldAlert, User, Users } from 'lucide-react'
+import { Aviso, Btn, Campo, Chip, Fobico, Modal, Segmentado, Vacio, inputCls } from '../ui'
+import { CIUDADES, PALABRA_SUGERIDA, type Sala } from '../data'
 import { aplicarFiltros, FiltroModoPatita } from '../domain/discover/EstrategiasFiltrado'
 import { comunidad, useMe, useStore } from '../store'
+import { CrearSalaGrupo, type TipoCreacion } from '../components/CrearSalaGrupo'
+import { Tiempo } from '../components/Tiempo'
 import { TarjetaPresencial } from '../components/TarjetaPresencial'
 import { TarjetaVirtual } from '../components/TarjetaVirtual'
 
 type Sub = 'chat' | 'virtuales' | 'presenciales'
 const SUBS: { id: Sub; label: string }[] = [
   { id: 'chat', label: 'Chat' },
-  { id: 'virtuales', label: 'Virtuales' },
-  { id: 'presenciales', label: 'Presenciales' },
+  { id: 'virtuales', label: 'Encuentros virtuales' },
+  { id: 'presenciales', label: 'Encuentros presenciales' },
 ]
+
+const SUB_DE: Record<TipoCreacion, Sub> = { sala: 'chat', virtual: 'virtuales', presencial: 'presenciales' }
 
 export function Social({ salaInicial, onChatAbierto }: { salaInicial: string | null; onChatAbierto: (abierto: boolean) => void }) {
   const [sub, setSub] = useState<Sub>('chat')
+  const [crear, setCrear] = useState<TipoCreacion | null>(null)
+  const [verSalas, setVerSalas] = useState(false)
   return (
     <div className="mx-auto w-full max-w-5xl">
-      <div className="grid grid-cols-3 gap-2 p-4 pb-0" role="tablist" aria-label="Secciones de Social">
-        {SUBS.map((s) => (
-          <Btn key={s.id} role="tab" aria-selected={sub === s.id} variante={sub === s.id ? 'primario' : 'secundario'} onClick={() => setSub(s.id)}>{s.label}</Btn>
-        ))}
+      <div className="p-4 pb-0"><Segmentado opciones={SUBS} valor={sub} onChange={setSub} label="Secciones de Social" className="surface-card !rounded-full" /></div>
+      <div key={sub} className="tab-enter">
+        {sub === 'chat' && <Chat salaInicial={salaInicial} onChatAbierto={onChatAbierto} abrirCrear={() => setCrear('sala')} inicialGrupo={verSalas} />}
+        {sub === 'virtuales' && <Virtuales abrirCrear={() => setCrear('virtual')} />}
+        {sub === 'presenciales' && <Presenciales abrirCrear={() => setCrear('presencial')} />}
       </div>
-      {sub === 'chat' && <Chat salaInicial={salaInicial} onChatAbierto={onChatAbierto} />}
-      {sub === 'virtuales' && <Virtuales />}
-      {sub === 'presenciales' && <Presenciales />}
+      {crear && <CrearSalaGrupo tipoInicial={crear} onClose={() => setCrear(null)} onCreada={(t) => { setVerSalas(t === 'sala'); setSub(SUB_DE[t]) }} />}
     </div>
   )
 }
+
+const BTN_CREAR = '+ Crear sala / grupo'
 
 function BloqueoEncuentros() {
   return (
@@ -47,73 +54,31 @@ function useVisibles<T extends { privado: boolean; ts: number }>(items: T[]): T[
 }
 
 // ───────────── Virtuales ─────────────
-function Virtuales() {
+function Virtuales({ abrirCrear }: { abrirCrear: () => void }) {
   const me = useMe()
   const { db } = useStore()
-  const [crear, setCrear] = useState(false)
   const lista = useVisibles(db.virtuales)
   if (!comunidad.permisos(me).encuentros) return <BloqueoEncuentros />
   return (
     <div className="space-y-3 p-4">
-      <Btn className="w-full" onClick={() => setCrear(true)}><Plus size={18} aria-hidden /> Crear encuentro virtual</Btn>
+      <Btn className="w-full" onClick={abrirCrear}>{BTN_CREAR}</Btn>
       {lista.length === 0 && <Vacio titulo="Todavía no hay encuentros virtuales" texto="Creá el primero y convocá a la manada." />}
       <div className="grid gap-3 md:grid-cols-2">{lista.map((v) => <TarjetaVirtual key={v.id} v={v} />)}</div>
-      {crear && <CrearVirtual onClose={() => setCrear(false)} />}
     </div>
   )
 }
 
-function CrearVirtual({ onClose }: { onClose: () => void }) {
-  const me = useMe()
-  const [titulo, setTitulo] = useState('')
-  const [cuando, setCuando] = useState('')
-  const [modalidad, setModalidad] = useState<'Amoroso' | 'Manada / Amigos'>('Manada / Amigos')
-  const [acts, setActs] = useState<string[]>([])
-  const [error, setError] = useState('')
-
-  const enviar = (e: FormEvent) => {
-    e.preventDefault()
-    const r = comunidad.crearEncuentroVirtual(me, { titulo, cuando, modalidad, actividades: acts })
-    if (r.ok) onClose()
-    else setError(r.motivo)
-  }
-
-  return (
-    <Modal titulo="Nuevo encuentro virtual" onClose={onClose}>
-      <form onSubmit={enviar}>
-        <Campo label="Título"><input className={inputCls} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ej: Ladridos a la luna" /></Campo>
-        <Campo label="Cuándo"><input className={inputCls} value={cuando} onChange={(e) => setCuando(e.target.value)} placeholder="Ej: Sábado 22:00" /></Campo>
-        <p className="mb-1 text-sm font-semibold text-ink">Modalidad</p>
-        <div className="mb-3 grid grid-cols-2 gap-2">
-          {(['Amoroso', 'Manada / Amigos'] as const).map((m) => <Btn key={m} type="button" variante={modalidad === m ? 'primario' : 'secundario'} aria-pressed={modalidad === m} onClick={() => setModalidad(m)}>{m}</Btn>)}
-        </div>
-        <p className="mb-1 text-sm font-semibold text-ink">Actividades</p>
-        <div className="flex flex-wrap gap-2">
-          {ACTIVIDADES.map((a) => {
-            const on = acts.includes(a)
-            return <Chip key={a} activo={on} onClick={() => setActs(on ? acts.filter((x) => x !== a) : [...acts, a])}>{on && <Check size={14} aria-hidden />}{a}</Chip>
-          })}
-        </div>
-        {error && <div className="mt-3"><Aviso>{error}</Aviso></div>}
-        <Btn type="submit" className="mt-4 w-full">Publicar encuentro</Btn>
-      </form>
-    </Modal>
-  )
-}
-
 // ───────────── Presenciales ─────────────
-function Presenciales() {
+function Presenciales({ abrirCrear }: { abrirCrear: () => void }) {
   const me = useMe()
   const { db } = useStore()
-  const [crear, setCrear] = useState(false)
   const lista = useVisibles(db.presenciales)
   if (!comunidad.permisos(me).encuentros) return <BloqueoEncuentros />
   return (
     <div className="space-y-3 p-4">
-      <Btn className="w-full" onClick={() => setCrear(true)}><CalendarPlus size={18} aria-hidden /> Proponer encuentro presencial</Btn>
+      <Btn className="w-full" onClick={abrirCrear}>{BTN_CREAR}</Btn>
       {lista.length === 0 && <Vacio titulo="No hay encuentros presenciales" texto="Proponé uno con lugar, fecha y hora." />}
       <div className="grid gap-3 md:grid-cols-2">{lista.map((p) => <TarjetaPresencial key={p.id} p={p} />)}</div>
-      {crear && <ProponerPresencial onClose={() => setCrear(false)} />}
     </div>
   )
 }
@@ -148,16 +113,21 @@ function ProponerPresencial({ onClose, salaId }: { onClose: () => void; salaId?:
 }
 
 // ───────────── Chat ─────────────
-function Chat({ salaInicial, onChatAbierto }: { salaInicial: string | null; onChatAbierto: (abierto: boolean) => void }) {
+function Chat({ salaInicial, onChatAbierto, abrirCrear, inicialGrupo }: { salaInicial: string | null; onChatAbierto: (abierto: boolean) => void; abrirCrear: () => void; inicialGrupo: boolean }) {
   const me = useMe()
   const { db } = useStore()
   const [abierta, setAbierta] = useState<string | null>(salaInicial)
-  const [lista, setLista] = useState<'1a1' | 'grupo'>('1a1')
-  const salas = db.salas.filter((s) => s.owner === me.id)
+  // La lista parte en la pestaña del chat que se abre desde afuera (match o «Contactar»)
+  const [lista, setLista] = useState<'1a1' | 'grupo'>(() => db.salas.find((x) => x.id === salaInicial)?.tipo ?? (inicialGrupo ? 'grupo' : '1a1'))
+  const privadoActivo = me.patita && me.edad >= 18
+  // Las salas compartidas respetan el aislamiento del Modo Patita; las personales (1 a 1 y de la cuenta) no.
+  const aislada = (s: Sala) => !!s.compartida && !!s.privado !== privadoActivo
+  const salas = db.salas.filter((s) => (s.compartida ? !!s.miembros?.includes(me.id) : s.owner === me.id) && !aislada(s))
+  const abiertas = db.salas.filter((s) => s.compartida && !s.miembros?.includes(me.id) && !aislada(s)).sort((a, b) => Date.parse(b.createdAt ?? '') - Date.parse(a.createdAt ?? ''))
+  const [avisoUnirse, setAvisoUnirse] = useState('')
   const sala = salas.find((s) => s.id === abierta) ?? null
 
   useEffect(() => { onChatAbierto(!!sala); return () => onChatAbierto(false) }, [sala, onChatAbierto])
-  useEffect(() => { if (sala) setLista(sala.tipo) }, [sala])
 
   const filtradas = salas.filter((s) => s.tipo === lista)
   const grupoBloqueado = lista === 'grupo' && !comunidad.permisos(me).chatGrupal
@@ -167,11 +137,14 @@ function Chat({ salaInicial, onChatAbierto }: { salaInicial: string | null; onCh
       <div className="grid grid-cols-2 gap-1 border-b border-edge/10 p-2">
         {([['1a1', 'Directos', User], ['grupo', 'Salas', Users]] as const).map(([id, label, Icono]) => (
           <button key={id} onClick={() => setLista(id)} aria-pressed={lista === id}
-            className={`flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold ${lista === id ? 'bg-brand/15 text-brand' : 'text-ink-muted hover:bg-surface-field'}`}>
+            className={`flex min-h-11 items-center justify-center gap-2 rounded-full border text-sm font-semibold transition ${lista === id ? 'border-brand/35 bg-brand/15 text-brand' : 'border-transparent text-ink-muted hover:bg-surface-field'}`}>
             <Icono size={16} aria-hidden /> {label}
           </button>
         ))}
       </div>
+      {lista === 'grupo' && (
+        <div className="border-b border-edge/10 p-2"><Btn variante="suave" className="w-full" onClick={abrirCrear}>{BTN_CREAR}</Btn></div>
+      )}
       {grupoBloqueado ? (
         <p className="p-4 text-sm text-ink-muted"><Lock size={16} className="mb-1 inline" aria-hidden /> Las salas de manada son solo para therians. Tus chats directos siguen disponibles.</p>
       ) : filtradas.length === 0 ? (
@@ -182,17 +155,43 @@ function Chat({ salaInicial, onChatAbierto }: { salaInicial: string | null; onCh
             <li key={s.id}>
               <button onClick={() => setAbierta(s.id)} aria-current={sala?.id === s.id}
                 className={`flex min-h-16 w-full items-center gap-3 border-b border-edge/10 p-3 text-left last:border-0 ${sala?.id === s.id ? 'bg-brand/10' : 'hover:bg-surface-field'}`}>
-                <span className={`grid size-11 shrink-0 place-items-center rounded-full font-bold ${s.tipo === 'grupo' ? 'bg-brand-2/20 text-brand-2' : 'bg-brand/15 text-brand'}`}>
+                <span className={`grid size-11 shrink-0 place-items-center rounded-full font-bold ${s.tipo === 'grupo' ? 'bg-brand-2/20 text-brand-2' : 'bg-brand/15 text-brand'}`} aria-hidden>
                   {s.tipo === 'grupo' ? <Users size={20} aria-hidden /> : s.nombre[0]}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-bold text-ink">{s.nombre}</span>
                   <span className="block truncate text-sm text-ink-muted">{s.mensajes.at(-1)?.texto || s.sub}</span>
+                  {s.compartida && s.createdAt && <span className="block text-xs text-ink-faint">Creada <Tiempo de={s} /></span>}
                 </span>
               </button>
             </li>
           ))}
         </ul>
+      )}
+      {lista === 'grupo' && !grupoBloqueado && abiertas.length > 0 && (
+        <div className="border-t border-edge/10 p-3">
+          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-soft">Salas abiertas</p>
+          <ul className="grid gap-2">
+            {abiertas.map((s) => (
+              <li key={s.id} className="rounded-2xl border border-edge/15 bg-surface-field/60 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-bold text-ink">{s.nombre}</p>
+                    {s.descripcion && <p className="text-sm text-ink-muted">{s.descripcion}</p>}
+                  </div>
+                  <Btn className="shrink-0" onClick={() => { const r = comunidad.alternarSala(me, s.id); setAvisoUnirse(r.ok ? '' : r.motivo); if (r.ok) setAbierta(s.id) }}>Unirme</Btn>
+                </div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+                  <Users size={13} aria-hidden /> {s.miembros?.length ?? 0}{s.capacidad ? `/${s.capacidad}` : ''}
+                  {s.etiqueta && <Chip tono="marca">{s.etiqueta}</Chip>}
+                  {s.especies?.length ? <Chip>{s.especies.join(', ')}</Chip> : <Chip>Abierta a todas</Chip>}
+                  {s.createdAt && <span>· <Tiempo de={s} /></span>}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {avisoUnirse && <div className="mt-2"><Aviso>{avisoUnirse}</Aviso></div>}
+        </div>
       )}
     </div>
   )
@@ -231,7 +230,15 @@ function SalaChat({ sala, volver }: { sala: Sala; volver: () => void }) {
     <div className="surface-card flex h-[calc(100dvh-13rem)] min-h-[22rem] flex-col overflow-hidden md:h-[calc(100dvh-11rem)]">
       <div className="flex items-center gap-2 border-b border-edge/10 px-3 py-2">
         <button onClick={volver} aria-label="Volver a los chats" className="grid size-11 place-items-center rounded-xl text-ink hover:bg-surface-field md:hidden"><ArrowLeft size={20} /></button>
-        <div className="min-w-0 flex-1"><p className="truncate font-bold text-ink">{sala.nombre}</p><p className="text-xs text-ink-muted">{sala.sub}</p></div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-bold text-ink">{sala.nombre}</p>
+          <p className="text-xs text-ink-muted">
+            {sala.compartida ? <>{sala.privado ? 'Privada +18' : 'Sala abierta'} · {sala.miembros?.length ?? 0} integrante{sala.miembros?.length === 1 ? '' : 's'}{sala.createdAt && <> · creada <Tiempo de={sala} /></>}</> : sala.sub}
+          </p>
+        </div>
+        {sala.compartida && (
+          <Btn variante="secundario" onClick={() => { comunidad.alternarSala(me, sala.id); volver() }} aria-label={`Salir de ${sala.nombre}`}><LogOut size={16} aria-hidden /> Salir</Btn>
+        )}
       </div>
       <div className="flex-1 space-y-2 overflow-y-auto p-3" aria-live="polite">
         {sala.mensajes.map((m) => {

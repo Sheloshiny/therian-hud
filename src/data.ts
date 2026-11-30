@@ -11,6 +11,8 @@ export interface Therian {
   alcance: Alcance
   ciudad: string
   km: number
+  /** Foto de la tarjeta (URL lista para renderizar, ver IMediaUploadAdapter). */
+  fotoUrl?: string
 }
 
 export interface User {
@@ -32,6 +34,16 @@ export interface User {
   excluidas: string[]
   therians: Therian[]
   activoId: string | null
+  /** Personalización de Perfil (opcionales: las cuentas previas siguen siendo válidas). */
+  pronombre?: string
+  bio?: string
+  portada?: number
+  avatarColor?: number
+  /** Fecha de nacimiento (YYYY-MM-DD). La edad se calcula desde acá (calcularEdad). */
+  birthDate?: string
+  novedades?: boolean
+  avatarUrl?: string
+  portadaUrl?: string
 }
 
 export interface Perfil {
@@ -65,6 +77,15 @@ export interface Sala {
   nombre: string
   sub: string
   mensajes: Mensaje[]
+  createdAt?: string
+  /** Salas creadas desde Social: compartidas, con integrantes que se unen y salen. */
+  compartida?: boolean
+  miembros?: string[]
+  descripcion?: string
+  especies?: string[]
+  etiqueta?: string
+  capacidad?: number
+  privado?: boolean
 }
 
 /** Campos comunes a toda publicación del feed. */
@@ -74,6 +95,13 @@ interface PublicacionBase {
   creador: string
   privado: boolean
   ts: number
+  /** Marca de creación en ISO (para «hace X»). */
+  createdAt: string
+  descripcion?: string
+  /** Vacío o ausente = abierta a todas las especies. */
+  especies?: string[]
+  etiqueta?: string
+  capacidad?: number
 }
 
 export interface Virtual extends PublicacionBase {
@@ -106,6 +134,7 @@ export interface ComentarioPerdido {
   autorId: string
   autor: string
   texto: string
+  createdAt?: string
 }
 
 export interface AlertaTherianPerdido extends PublicacionBase {
@@ -120,6 +149,17 @@ export interface AlertaTherianPerdido extends PublicacionBase {
 }
 
 export type Publicacion = PublicacionEncuentro | AlertaTherianPerdido
+
+export type CategoriaReporte = 'bug-visual' | 'abuso' | 'error-tecnico' | 'sugerencia'
+
+export interface ReporteProblema {
+  id: string
+  createdAt: string
+  autorId: string
+  autor: string
+  categoria: CategoriaReporte
+  detalle: string
+}
 
 export type TipoNotificacion = 'encuentro' | 'match' | 'mensaje' | 'perdido' | 'rsvp' | 'moderacion'
 
@@ -155,6 +195,7 @@ export interface DB {
   notificaciones: Notificacion[]
   palabrasProhibidas: string[]
   auditoria: RegistroAuditoria[]
+  reportes: ReporteProblema[]
   oscuro: boolean
 }
 
@@ -257,28 +298,29 @@ export function seedSalas(): Sala[] {
 }
 
 const HORA = 3_600_000
+const iso = (ts: number) => new Date(ts).toISOString()
 
 export const seedVirtuales = (ahora: number): Virtual[] => [
-  { tipo: 'virtual', id: 'v1', titulo: 'Ladridos a la luna', modalidad: 'Manada / Amigos', actividades: ['Ladridos'], cuando: 'Sábado 22:00', creador: 'Nahuel', creadorId: 'x4', miembros: ['Nahuel', 'Cami', 'Aldana'], privado: false, ts: ahora - 5 * HORA },
-  { tipo: 'virtual', id: 'v2', titulo: 'Cita bajo las estrellas', modalidad: 'Amoroso', actividades: ['Caminatas', 'Comer'], cuando: 'Viernes 21:30', creador: 'Ro', creadorId: 'x3', miembros: ['Ro'], privado: false, ts: ahora - 9 * HORA },
-  { tipo: 'virtual', id: 'v3', titulo: 'Siesta colectiva', modalidad: 'Manada / Amigos', actividades: ['Dormir'], cuando: 'Domingo 16:00', creador: 'Bruno', creadorId: 'x5', miembros: ['Bruno', 'Maru'], privado: false, ts: ahora - 20 * HORA },
-  { tipo: 'virtual', id: 'v4', titulo: 'Reunión reservada +18', modalidad: 'Manada / Amigos', actividades: ['Comer'], cuando: 'Sábado 23:30', creador: 'Dani', creadorId: 'x6', miembros: ['Dani'], privado: true, ts: ahora - 7 * HORA },
+  { tipo: 'virtual', id: 'v1', titulo: 'Ladridos a la luna', modalidad: 'Manada / Amigos', actividades: ['Ladridos'], cuando: 'Sábado 22:00', creador: 'Nahuel', creadorId: 'x4', miembros: ['Nahuel', 'Cami', 'Aldana'], privado: false, ts: ahora - 5 * HORA, createdAt: iso(ahora - 5 * HORA) },
+  { tipo: 'virtual', id: 'v2', titulo: 'Cita bajo las estrellas', modalidad: 'Amoroso', actividades: ['Caminatas', 'Comer'], cuando: 'Viernes 21:30', creador: 'Ro', creadorId: 'x3', miembros: ['Ro'], privado: false, ts: ahora - 9 * HORA, createdAt: iso(ahora - 9 * HORA) },
+  { tipo: 'virtual', id: 'v3', titulo: 'Siesta colectiva', modalidad: 'Manada / Amigos', actividades: ['Dormir'], cuando: 'Domingo 16:00', creador: 'Bruno', creadorId: 'x5', miembros: ['Bruno', 'Maru'], privado: false, ts: ahora - 20 * HORA, createdAt: iso(ahora - 20 * HORA) },
+  { tipo: 'virtual', id: 'v4', titulo: 'Reunión reservada +18', modalidad: 'Manada / Amigos', actividades: ['Comer'], cuando: 'Sábado 23:30', creador: 'Dani', creadorId: 'x6', miembros: ['Dani'], privado: true, ts: ahora - 7 * HORA, createdAt: iso(ahora - 7 * HORA) },
 ]
 
 export const seedPresenciales = (ahora: number): Presencial[] => [
   {
     tipo: 'presencial', id: 'pr1', titulo: 'Therian Walk en el bosque', lugar: 'Bosques de Palermo, entrada principal', ciudad: 'Buenos Aires',
-    fecha: '2026-12-12', hora: '10:00', creador: 'Aldana', creadorId: 'x7', privado: false, ts: ahora - 3 * HORA,
+    fecha: '2026-12-12', hora: '10:00', creador: 'Aldana', creadorId: 'x7', privado: false, ts: ahora - 3 * HORA, createdAt: iso(ahora - 3 * HORA),
     rsvp: { x7: { nombre: 'Aldana', resp: 'asistire' }, x4: { nombre: 'Nahuel', resp: 'tal-vez' } },
   },
   {
     tipo: 'presencial', id: 'pr2', titulo: 'Mateada de manada', lugar: 'Plaza Moreno', ciudad: 'La Plata',
-    fecha: '2026-12-19', hora: '17:00', creador: 'Nahuel', creadorId: 'x4', privado: false, ts: ahora - 26 * HORA,
+    fecha: '2026-12-19', hora: '17:00', creador: 'Nahuel', creadorId: 'x4', privado: false, ts: ahora - 26 * HORA, createdAt: iso(ahora - 26 * HORA),
     rsvp: { x4: { nombre: 'Nahuel', resp: 'asistire' } },
   },
   {
     tipo: 'presencial', id: 'pr3', titulo: 'Encuentro reservado +18', lugar: 'Lugar a coordinar por chat', ciudad: 'Buenos Aires',
-    fecha: '2026-12-20', hora: '22:00', creador: 'Eze', creadorId: 'x8', privado: true, ts: ahora - 11 * HORA,
+    fecha: '2026-12-20', hora: '22:00', creador: 'Eze', creadorId: 'x8', privado: true, ts: ahora - 11 * HORA, createdAt: iso(ahora - 11 * HORA),
     rsvp: { x8: { nombre: 'Eze', resp: 'asistire' } },
   },
 ]
@@ -287,33 +329,54 @@ export const seedPerdidos = (ahora: number): AlertaTherianPerdido[] => [
   {
     tipo: 'perdido', id: 'l1', nombre: 'Copito', descripcion: 'Therian conejo, orejas blancas largas y collar celeste. Es tímido, se asusta con los ruidos.',
     zona: 'Parque Centenario, Buenos Aires', recompensa: '$50.000 y un abrazo enorme', estado: 'Perdido',
-    creadorId: 'x1', creador: 'Maru', reportaRol: 'Dueño', privado: false, ts: ahora - 2 * HORA,
-    comentarios: [{ id: 'c1', autorId: 'x7', autor: 'Aldana', texto: 'Creo que lo vi cerca de la estación Medrano, con el collar celeste.' }],
+    creadorId: 'x1', creador: 'Maru', reportaRol: 'Dueño', privado: false, ts: ahora - 2 * HORA, createdAt: iso(ahora - 2 * HORA),
+    comentarios: [{ id: 'c1', autorId: 'x7', autor: 'Aldana', texto: 'Creo que lo vi cerca de la estación Medrano, con el collar celeste.', createdAt: iso(ahora - 40 * 60_000) }],
   },
   {
     tipo: 'perdido', id: 'l2', nombre: 'Trueno', descripcion: 'Therian lobo gris, cola de peluche y arnés negro. Responde cuando le aúllan.',
     zona: 'Plaza Moreno, La Plata', recompensa: 'Sin recompensa, solo agradecimiento', estado: 'Avistado',
-    creadorId: 'x2', creador: 'Nahuel', reportaRol: 'Amigo', privado: false, ts: ahora - 15 * HORA,
+    creadorId: 'x2', creador: 'Nahuel', reportaRol: 'Amigo', privado: false, ts: ahora - 15 * HORA, createdAt: iso(ahora - 15 * HORA),
     comentarios: [],
   },
   {
     tipo: 'perdido', id: 'l3', nombre: 'Pluma', descripcion: 'Therian búho, capa marrón y anteojos redondos. Apareció en la terminal.',
     zona: 'Terminal de Córdoba', recompensa: '$20.000', estado: 'Encontrado',
-    creadorId: 'x3', creador: 'Ro', reportaRol: 'Dueño', privado: false, ts: ahora - 30 * HORA,
+    creadorId: 'x3', creador: 'Ro', reportaRol: 'Dueño', privado: false, ts: ahora - 30 * HORA, createdAt: iso(ahora - 30 * HORA),
     comentarios: [],
   },
   {
     tipo: 'perdido', id: 'l4', nombre: 'Sombra', descripcion: 'Therian pantera, atuendo reservado +18. Se fue de una reunión privada sin avisar.',
     zona: 'Zona sur, Buenos Aires', recompensa: 'A convenir en privado', estado: 'Perdido',
-    creadorId: 'x6', creador: 'Dani', reportaRol: 'Amigo', privado: true, ts: ahora - 4 * HORA,
+    creadorId: 'x6', creador: 'Dani', reportaRol: 'Amigo', privado: true, ts: ahora - 4 * HORA, createdAt: iso(ahora - 4 * HORA),
     comentarios: [],
   },
 ]
 
+/** Salas abiertas de ejemplo: cualquier therian puede unirse o salir (las crea la comunidad desde Social). */
+export function seedSalasAbiertas(ahora: number): Sala[] {
+  return [
+    {
+      id: 'g-mateada', owner: 'x4', tipo: 'grupo', nombre: 'Mateada y charla', sub: 'Sala abierta', compartida: true, miembros: ['x4', 'x7'],
+      descripcion: 'Un rincón tranquilo para hablar de la semana, mates incluidos.', especies: [], createdAt: iso(ahora - 6 * HORA),
+      mensajes: [{ id: 'm1', autor: 'Nahuel', texto: '¡Pasen, hay mate para todos!' }],
+    },
+    {
+      id: 'g-aullidos', owner: 'x3', tipo: 'grupo', nombre: 'Aullidos del finde', sub: 'Sala abierta', compartida: true, miembros: ['x3'],
+      descripcion: 'Para coordinar ladridos y aullidos grupales (cánidos).', especies: ['Lobo', 'Perro', 'Coyote', 'Zorro'], etiqueta: 'Cánidos', capacidad: 12, createdAt: iso(ahora - 30 * HORA),
+      mensajes: [{ id: 'm1', autor: 'Ro', texto: 'Este sábado salimos a aullar en el parque, ¿quién viene?' }],
+    },
+    {
+      id: 'g-reservada', owner: 'x6', tipo: 'grupo', nombre: 'Reservada +18', sub: 'Sala privada Modo Patita', compartida: true, miembros: ['x6'], privado: true,
+      descripcion: 'Sala privada del Modo Patita.', especies: [], createdAt: iso(ahora - 12 * HORA),
+      mensajes: [{ id: 'm1', autor: 'Dani', texto: 'Bienvenidos, acá nos cuidamos entre todos.' }],
+    },
+  ]
+}
+
 export function seedDB(): DB {
   const ahora = Date.now()
   return {
-    users: seedUsers(), salas: seedSalas(), virtuales: seedVirtuales(ahora), presenciales: seedPresenciales(ahora),
-    perdidos: seedPerdidos(ahora), vistos: {}, notificaciones: [], palabrasProhibidas: [...PALABRAS_PRUEBA], auditoria: [], oscuro: false,
+    users: seedUsers(), salas: [...seedSalas(), ...seedSalasAbiertas(ahora)], virtuales: seedVirtuales(ahora), presenciales: seedPresenciales(ahora),
+    perdidos: seedPerdidos(ahora), vistos: {}, notificaciones: [], palabrasProhibidas: [...PALABRAS_PRUEBA], auditoria: [], reportes: [], oscuro: false,
   }
 }

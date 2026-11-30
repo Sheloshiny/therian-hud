@@ -1,5 +1,5 @@
-import type { AlertaTherianPerdido, Presencial, PublicacionEncuentro, User, Virtual } from '../../data'
-import type { DatosAlerta, DatosPresencial, DatosVirtual, IFiltroLenguaje, ResultadoFiltro } from '../tipos'
+import type { AlertaTherianPerdido, Presencial, PublicacionEncuentro, Sala, User, Virtual } from '../../data'
+import type { DatosAlerta, DatosComunes, DatosPresencial, DatosSala, DatosVirtual, IFiltroLenguaje, ResultadoFiltro } from '../tipos'
 
 export type DatosEncuentro =
   | ({ tipo: 'virtual' } & DatosVirtual)
@@ -21,30 +21,59 @@ export abstract class CreadorPublicacion<P, D> {
   }
 }
 
-const base = (autor: User, privado: boolean) => ({
-  id: nuevoId(), creadorId: autor.id, creador: autor.nombre, privado, ts: Date.now(),
+const base = (autor: User, privado: boolean) => {
+  const ahora = Date.now()
+  return { id: nuevoId(), creadorId: autor.id, creador: autor.nombre, privado, ts: ahora, createdAt: new Date(ahora).toISOString() }
+}
+
+/** Privada solo para mayores de 18: se respeta lo pedido o, si no se indicó, el Modo Patita del autor. */
+const esPrivado = (autor: User, d: DatosComunes): boolean => autor.edad >= 18 && (d.privado ?? autor.patita)
+
+const extras = (d: DatosComunes) => ({
+  ...(d.descripcion?.trim() ? { descripcion: d.descripcion.trim() } : {}),
+  ...(d.especies?.length ? { especies: d.especies } : {}),
+  ...(d.etiqueta?.trim() ? { etiqueta: d.etiqueta.trim() } : {}),
+  ...(d.capacidad && d.capacidad > 0 ? { capacidad: Math.round(d.capacidad) } : {}),
 })
 
 /** Encuentros virtuales o presenciales (con mapa y RSVP). */
 export class CreadorEncuentro extends CreadorPublicacion<PublicacionEncuentro, DatosEncuentro> {
   protected crearPublicacion(d: DatosEncuentro, autor: User): PublicacionEncuentro {
-    const privado = autor.patita && autor.edad >= 18
+    const privado = esPrivado(autor, d)
     if (d.tipo === 'virtual') {
       const v: Virtual = {
         ...base(autor, privado), tipo: 'virtual', titulo: d.titulo.trim(), modalidad: d.modalidad,
-        actividades: d.actividades, cuando: d.cuando.trim(), miembros: [autor.nombre],
+        actividades: d.actividades, cuando: d.cuando.trim(), miembros: [autor.nombre], ...extras(d),
       }
       return v
     }
     const p: Presencial = {
       ...base(autor, privado), tipo: 'presencial', titulo: d.titulo.trim(), lugar: d.lugar.trim(), ciudad: d.ciudad,
-      fecha: d.fecha, hora: d.hora, rsvp: { [autor.id]: { nombre: autor.nombre, resp: 'asistire' } },
+      fecha: d.fecha, hora: d.hora, rsvp: { [autor.id]: { nombre: autor.nombre, resp: 'asistire' } }, ...extras(d),
     }
     return p
   }
 
   protected textoEvaluable(d: DatosEncuentro): string {
-    return d.tipo === 'virtual' ? `${d.titulo} ${d.cuando}` : `${d.titulo} ${d.lugar}`
+    const comun = `${d.descripcion ?? ''} ${d.etiqueta ?? ''}`
+    return d.tipo === 'virtual' ? `${d.titulo} ${d.cuando} ${comun}` : `${d.titulo} ${d.lugar} ${comun}`
+  }
+}
+
+/** Salas grupales (chat de manada) creadas desde Social; el creador queda como primer integrante. */
+export class CreadorSala extends CreadorPublicacion<Sala, DatosSala> {
+  protected crearPublicacion(d: DatosSala, autor: User): Sala {
+    const privado = esPrivado(autor, d)
+    return {
+      id: `g-${nuevoId()}`, owner: autor.id, tipo: 'grupo', nombre: d.nombre.trim(), compartida: true, miembros: [autor.id],
+      sub: privado ? 'Sala privada Modo Patita' : 'Sala abierta', createdAt: new Date().toISOString(), privado,
+      mensajes: [{ id: nuevoId(), autor: autor.nombre, autorId: autor.id, texto: `${autor.nombre} creó la sala. ¡Bienvenidos!` }],
+      ...extras(d),
+    }
+  }
+
+  protected textoEvaluable(d: DatosSala): string {
+    return `${d.nombre} ${d.descripcion ?? ''} ${d.etiqueta ?? ''}`
   }
 }
 

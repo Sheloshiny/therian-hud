@@ -3,6 +3,7 @@ import { Lock, Users } from 'lucide-react'
 import type { Virtual } from '../data'
 import { Aviso, Btn, Chip } from '../ui'
 import { comunidad, useMe } from '../store'
+import { Tiempo } from './Tiempo'
 
 export function TarjetaVirtual({ v }: { v: Virtual }) {
   const me = useMe()
@@ -21,10 +22,15 @@ export function TarjetaVirtual({ v }: { v: Virtual }) {
           <Chip tono={v.modalidad === 'Amoroso' ? 'peligro' : 'marca'}>{v.modalidad}</Chip>
         </div>
       </div>
-      <p className="text-sm text-ink-muted">Virtual · {v.cuando} · Organiza {v.creador}</p>
-      <div className="flex flex-wrap gap-2">{v.actividades.map((a) => <Chip key={a}>{a}</Chip>)}</div>
+      <p className="text-sm text-ink-muted">Virtual · {v.cuando} · Organiza {v.creador} · <Tiempo de={v} /></p>
+      {v.descripcion && <p className="text-ink-soft">{v.descripcion}</p>}
+      <div className="flex flex-wrap gap-2">
+        {v.actividades.map((a) => <Chip key={a}>{a}</Chip>)}
+        {v.etiqueta && <Chip tono="marca">{v.etiqueta}</Chip>}
+        {v.especies?.length ? <Chip>{v.especies.join(', ')}</Chip> : null}
+      </div>
       <div className="flex items-center justify-between">
-        <span className="flex items-center gap-1 text-sm font-semibold text-ink"><Users size={16} aria-hidden /> {v.miembros.length} participante{v.miembros.length === 1 ? '' : 's'}</span>
+        <span className="flex items-center gap-1 text-sm font-semibold text-ink"><Users size={16} aria-hidden /> {v.miembros.length}{v.capacidad ? `/${v.capacidad}` : ''} participante{v.miembros.length === 1 ? '' : 's'}</span>
         <Btn variante={unido ? 'secundario' : 'primario'} onClick={alternar}>{unido ? 'Salir' : 'Unirme'}</Btn>
       </div>
       {error && <Aviso>{error}</Aviso>}

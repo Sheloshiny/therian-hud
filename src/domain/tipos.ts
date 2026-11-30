@@ -1,4 +1,4 @@
-import type { DB, Respuesta, User } from '../data'
+import type { CategoriaReporte, DB, Respuesta, User } from '../data'
 
 /** Resultado explícito de una operación de dominio (sin excepciones para flujos esperables). */
 export type Resultado<T = void> = { ok: true; valor: T } | { ok: false; motivo: string }
@@ -48,19 +48,32 @@ export interface Permisos {
 
 export type ContextoModeracion = 'chat' | 'perdido' | 'publicacion'
 
-export interface DatosVirtual {
+/** Campos opcionales que comparten salas, encuentros virtuales y presenciales creados desde Social. */
+export interface DatosComunes {
+  descripcion?: string
+  /** Vacío = abierta a todas las especies. */
+  especies?: string[]
+  etiqueta?: string
+  capacidad?: number
+  /** Privada del Modo Patita +18 (solo mayores de 18). Si no se indica, la define el Modo Patita del autor. */
+  privado?: boolean
+}
+export interface DatosVirtual extends DatosComunes {
   titulo: string
   cuando: string
   modalidad: 'Amoroso' | 'Manada / Amigos'
   actividades: string[]
 }
-export interface DatosPresencial {
+export interface DatosPresencial extends DatosComunes {
   titulo: string
   lugar: string
   ciudad: string
   fecha: string
   hora: string
   salaId?: string
+}
+export interface DatosSala extends DatosComunes {
+  nombre: string
 }
 export interface DatosAlerta {
   nombre: string
@@ -82,6 +95,10 @@ export interface IServicioComunidad {
   cambiarEstadoAlerta(u: User, id: string, estado: DatosAlerta['estado']): Resultado
   comentarAlerta(u: User, id: string, texto: string): Resultado
   contactarAlerta(u: User, id: string): Resultado<string>
+  crearSala(u: User, d: DatosSala): Resultado<string>
+  /** Une o saca al usuario de una sala compartida. */
+  alternarSala(u: User, salaId: string): Resultado
+  reportarProblema(u: User, categoria: CategoriaReporte, detalle: string): Resultado
   hacerMatch(u: User, perfilId: string): Resultado<string>
   descartarPerfil(u: User, perfilId: string): Resultado
   enviarMensaje(u: User, salaId: string, texto: string): Resultado

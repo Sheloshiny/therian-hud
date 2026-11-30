@@ -28,6 +28,7 @@ export class ServicioPublicaciones {
 
   crearVirtual(u: User, d: DatosVirtual): Resultado<string> {
     if (!d.titulo.trim() || !d.cuando.trim()) return fallo('Poné un título y cuándo es.')
+    if (d.privado && u.edad < 18) return fallo('Los encuentros privados del Modo Patita son solo para mayores de 18.')
     if (d.actividades.length === 0) return fallo('Elegí al menos una actividad.')
     const r = this.creadorEncuentro.procesarYPublicar({ tipo: 'virtual', ...d }, u, this.filtro)
     if (!r.ok) return this.moderacion.reportar(u, `${d.titulo} ${d.cuando}`, 'publicacion') as Resultado<string>
@@ -40,6 +41,7 @@ export class ServicioPublicaciones {
 
   crearPresencial(u: User, d: DatosPresencial): Resultado<string> {
     if (!d.titulo.trim() || !d.lugar.trim() || !d.fecha || !d.hora) return fallo('Completá título, lugar, fecha y hora.')
+    if (d.privado && u.edad < 18) return fallo('Los encuentros privados del Modo Patita son solo para mayores de 18.')
     const r = this.creadorEncuentro.procesarYPublicar({ tipo: 'presencial', ...d }, u, this.filtro)
     if (!r.ok) return this.moderacion.reportar(u, `${d.titulo} ${d.lugar}`, 'publicacion') as Resultado<string>
     const p = r.publicacion
@@ -51,6 +53,11 @@ export class ServicioPublicaciones {
   }
 
   alternarVirtual(u: User, id: string): Resultado {
+    const v = this.repo.leer().virtuales.find((x) => x.id === id)
+    if (v && !v.miembros.includes(u.nombre)) {
+      if (v.especies?.length && !u.therians.some((t) => t.especies.some((e) => v.especies?.includes(e)))) return fallo(`Este encuentro es para: ${v.especies.join(', ')}.`)
+      if (v.capacidad && v.miembros.length >= v.capacidad) return fallo('El encuentro está completo.')
+    }
     this.repo.mutar((db) => ({
       ...db,
       virtuales: db.virtuales.map((v) =>
@@ -96,7 +103,7 @@ export class ServicioPublicaciones {
     if (!m.ok) return m
     this.repo.mutar((db) => ({
       ...db,
-      perdidos: db.perdidos.map((x) => (x.id === id ? { ...x, comentarios: [...x.comentarios, { id: nuevoId(), autorId: u.id, autor: u.nombre, texto: t }] } : x)),
+      perdidos: db.perdidos.map((x) => (x.id === id ? { ...x, comentarios: [...x.comentarios, { id: nuevoId(), autorId: u.id, autor: u.nombre, texto: t, createdAt: new Date().toISOString() }] } : x)),
     }))
     if (a.creadorId !== u.id) this.motor.emitir({ tipo: 'perdido-comentario', alertaNombre: a.nombre, autor: u.nombre, destinatarioId: a.creadorId })
     return ok()

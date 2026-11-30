@@ -10,38 +10,46 @@
 ## 2. Sistema Visual y Uso de Capturas (`docs/referencia-visual/`)
 
 ### Reglas de Tema (Obligatorias)
-- **Fuente única de tokens:** `src/index.css` (Tailwind v4 con `@theme inline`). NO usar hex crudos fuera de tokens ni sobrescribir `src/index.css`.
+- **Fuente única de tokens:** `src/index.css` (Tailwind v4 con `@theme inline`). NO usar hex crudos fuera de tokens. Se puede enriquecer `src/index.css` (ambientes radiales, `.surface-glass`, `.surface-card`) sin renombrar tokens existentes.
 - **PROHIBIDO el neobrutalismo:** eliminar por completo `#ffe600`, `#da1e7c`, bordes negros sólidos de `2px`, sombras duras y `Space Grotesk`.
 - **PROHIBIDO `MASTER.md` viejo:** no usar rojo `#EF4444` como primario, gradientes arcoíris ni `Fredoka One`.
 - **3 temas independientes** controlados por `document.documentElement.dataset.theme`:
   1. **Estándar Claro (`:root`):** aguamarina/menta limpio + superficies blancas.
   2. **Estándar Oscuro (`[data-theme="dark"]`):** slate oscuro + acentos aguamarina vivos (disponible para todas las edades con toggle Claro/Oscuro).
   3. **Modo Patita +18 (`[data-theme="fetish"]`):** obsidiana violácea profunda + acentos lavanda/carmesí (solo mayores de 18, contenido completamente aislado).
-- **Íconos y Avatares:** exclusivamente `lucide-react` (cero emojis nativos) y avatares locales en SVG/CSS. PROHIBIDO `pravatar.cc` o URLs externas de stock.
+- **Íconos y Avatares:** `lucide-react` para la UI (cero emojis nativos) y avatares locales en SVG/CSS. Excepción: los 4 logos de acceso social (Google, X, Facebook, Bluesky) son SVG inline oficiales. Las fotos las sube el usuario (ver `IMediaUploadAdapter`); PROHIBIDO `pravatar.cc` o URLs externas de stock.
+- **Tipografía de marca:** `Plus Jakarta Sans` (600–800, cargada en `index.html`) vía `--font-brand`, solo para el logotipo y títulos de portada. La UI sigue con `--font-ui`.
+- **Logotipo único `<BrandLogo />`** (`src/components/BrandLogo.tsx`): badge circular cristalino con patita + `Therian` (acento del tema) + `Hub` (tinta principal). Se usa igual en barra web, `AuthScreen` y cabecera móvil.
+- **Sin librerías nuevas de animación** (`motion/react` NO): estados y transiciones en CSS puro (150–220 ms) respetando `prefers-reduced-motion`. Sin barras `PREVIEW` ni partículas pesadas.
 - **Fluidez móvil:** sin `backdrop-blur-xl` ni blobs animados pesados dentro de listas con scroll. Usar `.surface-card`, `min-h-[100dvh]` y botones táctiles ≥ 44 px.
 
 ### Qué tomar y qué IGNORAR de cada captura en `docs/referencia-visual/`
-1. **`feed_oscuro.jpg`:** TOMAR la estética de tarjetas oscuras, espaciados y caja de comentarios en línea para aplicarlo al nuevo `Inicio` (encuentros + alertas de perdidos). IGNORAR posts genéricos tipo Instagram y fotos stock.
+1. **`feed_oscuro.png`:** TOMAR la estética de tarjetas oscuras, espaciados y caja de comentarios en línea para aplicarlo al nuevo `Inicio` (encuentros + alertas de perdidos). IGNORAR posts genéricos tipo Instagram y fotos stock.
 2. **`chat_referencia.png`:** TOMAR el layout en 2 columnas (`Directos` / `Salas`) y la paleta aguamarina clara para integrarlo dentro de `Social`. IGNORAR fotos stock y la pestaña `Buscar` de la barra superior.
-3. **`descubrir.jpg`:** TOMAR la tarjeta degradada, las **animaciones al deslizar y al aceptar**, y el menú desplegable oscuro superior derecho. **ELIMINAR la estrella de Super Like**: dejar solo **`✕`** y **`✓`**.
-4. **`perfil_referencia.jpg` + `editor_tarjeta.jpg`:** TOMAR la estructura de la sección **`Perfil`** idéntica a la web v1 (encabezado, datos del perfil, vista previa de tarjeta en vivo y chips de especies múltiples), adaptada para gestionar **varios therians por cuenta** (REQ-08). IGNORAR la pestaña `Buscar` del header.
-5. **`login_referencia.jpg`:** TOMAR el diseño limpio del formulario de **Iniciar sesión / Sumarse a la manada**. En el header web dejar **ÚNICAMENTE** los enlaces **`Pilares`** y **`Preguntas`** (eliminar `Características`, `Comunidad` y botones falsos de redes sociales). En celular mostrar solo el login compacto directo sin barra de marketing.
-6. **`inputs_oscuro.jpg`:** TOMAR contraste de inputs, chips y botón patita brillante en modo oscuro.
-7. **`recopilacion_dato_usuario.jpg`:** TOMAR estética de chips y tarjeta limpia, compactado a **2 pasos** al registrarse (NO "Paso 1 de 9"), sin navbar de marketing y corrigiendo el contraste del título (usar siempre `text-ink`).
+3. **`descubrir.png`:** TOMAR la tarjeta degradada, las **animaciones al deslizar y al aceptar**, y el menú desplegable oscuro superior derecho. **ELIMINAR la estrella de Super Like**: dejar solo **`✕`** y **`✓`**.
+4. **`perfil_editable.jpg` + `editor_tarjeta.png`:** TOMAR la cabecera de **`Perfil`** (banner degradado con portada editable, foto circular editable, nombre, badges de especie, `@handle · pronombre · edad`, descripción y botones `Mi Tarjeta Descubrir` + `Editar perfil`) y el editor con **vista previa en vivo**, adaptado a **varios therians por cuenta** (REQ-08). IGNORAR la pestaña `Buscar`, `Muro`, `Galería`, contadores (`Publicaciones/Seguidores/Siguiendo`) y círculos de destacados.
+5. **`login.jpg` + `inicio_sesion.png`:** TOMAR el diseño limpio del formulario de **Iniciar sesión / Sumarse a la manada** y la portada Hero (píldora, titular con acento degradado, 2 botones, 3 mini-tarjetas). En el header web dejar **ÚNICAMENTE** los enlaces **`Pilares`** y **`Preguntas`** (eliminar `Características`, `Comunidad`). Los botones de acceso social son solo los 4 aprobados (Google, X, Facebook, Bluesky). En celular/PWA mostrar solo el login compacto directo, sin portada ni barra de marketing.
+6. **`inputs_modo_patitas.png`:** TOMAR contraste de inputs, chips, tarjetas de `Sobre mí` / `Información visible` (grilla 2×2) y botón patita con glow suave en Modo Patita +18.
+7. **`recopilacion_dato_usuario.png`:** TOMAR estética de chips y tarjeta limpia, compactado a **2 pasos** al registrarse (NO "Paso 1 de 9"), sin navbar de marketing y corrigiendo el contraste del título (usar siempre `text-ink`).
 
 ---
 
 ## 3. Navegación y Secciones (4 Secciones Idénticas en Web y App)
 
 ### Pantalla de Inicio (Sin sesión — `AuthScreen`)
-- **Primer vistazo directo al Login:** formulario **Iniciar sesión** y cambio a **Sumarse a la manada** (registro compacto en 2 pasos: 1) alias, correo, contraseña, edad; 2) selector obligatorio **"¿Sos therian?" Sí/No**, especies múltiples, vestuario, gustos, alcance zona/global y exclusiones).
-- **Web (`md+`):** navbar minimalista superior con **solo `Pilares` y `Preguntas`** (abren secciones/modales breves y limpios) + acceso a Iniciar sesión / Sumarse a la manada.
-- **Celular (`< md`):** login directo compacto en `min-h-[100dvh]` sin ruido promocional.
+- **Web (`md+` fuera de `standalone`):** barra fija `h-16` cristalina (`<BrandLogo />` que vuelve arriba, **solo `Pilares` y `Preguntas`** que bajan con scroll suave a `#pilares` / `#preguntas` —PROHIBIDO abrir modales ahí—, el **único** toggle Claro/Oscuro, `Iniciar sesión` y píldora `Sumate a la manada`, que bajan a `#acceso` en la pestaña correspondiente). Nada se corta entre 768 y 1920 px. Después: portada Hero (`Tu fursona brilla en tu manada.`), tarjeta `#acceso`, sección `#pilares` (3 tarjetas) y `#preguntas` (acordeón integrado).
+- **Celular (`< md`) y PWA `standalone`:** se ocultan barra, Hero, `#pilares` y `#preguntas`; se entra directo a la tarjeta compacta `.surface-glass` en `min-h-[100dvh]`. Sin preferencia guardada, el tema arranca en **Claro**.
+- **Tarjeta `#acceso`:** selector píldora `Iniciar sesión` / `Registro`, inputs con **etiqueta flotante**, ojo en las claves, `Recordarme` funcional, CTA con shimmer, ripple y estado `Conectando...`. **Halo ambiental reactivo** (default/focus aguamarina, error coral, success esmeralda) y estados Error (borde rojo, pulso, `shake`, mensaje) y Success (borde verde + tilde que se dibuja), todo en CSS puro.
+- **Registro en 2 pasos:** 1) alias, email, clave, confirmar clave, **fecha de nacimiento** (`calcularEdad(birthDate)`, mínimo 13 años), "¿Sos therian?" Sí/No, `Términos y Condiciones` obligatorio y novedades opcional; 2) especies, vestuario, gustos, alcance y exclusiones, con CTA `Únete a la Manada`. La edad **se calcula siempre desde `birthDate`**; el `Proxy` la relee para habilitar o bloquear el Modo Patita +18.
+- **Acceso social (ambas pestañas):** 4 botones con logos SVG (**Google, X, Facebook, Bluesky**) detrás de `OAuthProviderAdapter` (`src/domain/adapters/`). Hoy es un flujo simulado que indica el proveedor y entra con la cuenta demo; para el backend real se reemplaza `autenticar`.
 - **Accesos rápidos de prueba (4 chips discretos):** `Therian (+18)`, `No-Therian (+18)`, `Therian menor de 18` y `Administrador`.
 
 ### Las 4 Secciones Principales (Una vez dentro de la app)
-En **Web (`md+`)**: barra superior/navegación limpia con las 4 secciones + controles a la derecha (**Campana de Notificaciones con contador**, toggle Claro/Oscuro, **Patita Switch** y menú de cuenta/`⋮`).  
-En **Celular (`< md`)**: header compacto (logo + Campana de Notificaciones + Patita + menú `⋮`) + **dock flotante inferior `.gdock` con las 4 secciones** (ocultándose automáticamente al entrar a una conversación activa de chat).
+En **Web (`md+`)**: barra superior/navegación limpia con las 4 secciones + controles a la derecha (**Campana de Notificaciones con contador**, **un único** botón de Modo Oscuro, **un único** botón de Patita y menú de cuenta).  
+En **Celular (`< md`)**: header compacto (`<BrandLogo />` + Campana + Modo Oscuro + Patita + menú `⋮`) + **dock flotante inferior `.gdock` con las 4 secciones** (ocultándose automáticamente al entrar a una conversación activa de chat).
+- **Un solo botón de Patita y un solo botón de Modo Oscuro en toda la app:** viven en la barra superior. PROHIBIDO duplicarlos en `Perfil` o en el menú de cuenta.
+- **Menú de cuenta:** `Mi perfil`, `Cambio de contraseña` (clave actual, nueva y confirmación), `Cambio de cuenta` (alterna entre cuentas registradas/demo sin perder datos), `Reportar un problema` (categoría + detalle, persistente, notifica al Administrador), `Panel Admin` (solo `ADMIN`) y `Cerrar sesión`.
+- **Tiempo relativo:** publicaciones, salas, alertas y comentarios guardan `createdAt` (ISO) y muestran `recién` / `hace 12 min` / `hace 3 h` / `ayer` con `formatRelativeTime` + `<Tiempo />` (refresco cada minuto).
 
 1. **`Inicio` (Feed de Encuentros y Perdidos):**
    - Reemplaza al feed genérico anterior. Muestra **únicamente**: (a) **encuentros nuevos** (virtuales y presenciales) y (b) **alertas de therians perdidos**.
@@ -62,10 +70,14 @@ En **Celular (`< md`)**: header compacto (logo + Campana de Notificaciones + Pat
      - **Chat (1 a 1 y Salas grupales):** **siempre habilitado el chat 1 a 1 para todos** (incluidos los No-Therian que hicieron match o tocaron "Contactar" en un Therian Perdido).
      - **Encuentros Virtuales:** amorosos o de manada con actividades (`Ladridos`, `Caminatas`, `Dormir`, `Comer`) (REQ-03).
      - **Encuentros Presenciales:** organización con **vista previa de Mapa (OpenStreetMap)** y confirmación **RSVP** (`Asistiré`, `Tal vez`, `No puedo` + contador) (REQ-04 + Top #3).
+   - **`+ Crear sala / grupo`:** un modal único para crear **Sala grupal (chat de manada)**, **Encuentro virtual** o **Encuentro presencial** (nombre, descripción, especies o abierta a todas, etiqueta/capacidad opcionales, fecha/hora/ciudad en presenciales, opción **Privada Modo Patita +18**). Pasa por el `Proxy` (a un No-Therian se le bloquea con aviso claro; su chat 1 a 1 sigue libre), se fabrica con `CreadorSala`/`CreadorEncuentro` (Factory) y notifica por `Observer`. Las salas compartidas se persisten, se pueden unir/salir y sus mensajes pasan por el filtro anti-insultos.
    - **Corrección clave de REQ-06 (Bloqueo a No-Therian):** si el usuario es `No-Therian`, **NO se bloquea la sección `Social` entera ni el chat 1 a 1**. Se bloquean **únicamente** los encuentros virtuales y de manada entre therians (con aviso claro en esas sub-vistas).
 
 4. **`Perfil`:**
-   - Sección de navegación en web y app con el mismo diseño que la web v1 (`perfil_referencia.jpg` + `editor_tarjeta.jpg`): datos del perfil, rasgos (edad, múltiples especies, vestuario, gustos), vista previa de tarjeta para Descubrir, gestión de **múltiples therians por cuenta** (REQ-08), preferencias/exclusiones de especies (REQ-10), alcance Zona/Global (REQ-01), cartel `Therianfóbico` si aplica y accesos de cuenta/Admin.
+   - **NO tiene** `Muro`, `Galería`, contadores (`Publicaciones/Seguidores/Siguiendo`) ni círculos de destacados.
+   - Las imágenes (foto de perfil, banner y foto de cada therian en el editor) se cargan con `<input type="file" accept="image/*">` mediante `IMediaUploadAdapter` → `LocalCanvasMediaAdapter` (recorta y comprime en `<canvas>`; el punto de enchufe de la API futura está documentado ahí).
+- Cabecera editable (`perfil_editable.jpg`): banner con portada, foto circular, nombre, badges de especie, `@handle · pronombre · edad`, descripción, cartel `Therianfóbico` si aplica y botones `Mi Tarjeta Descubrir` (editor con vista previa en vivo, `editor_tarjeta.png`, mismo componente `TarjetaTherian` que `Descubrir`) + `Editar perfil` arriba a la derecha.
+   - Bloque `Sobre mí` integrado debajo de la cabecera (`inputs_modo_patitas.png`): therians de la cuenta (REQ-08), gustos/música, vestuario/gear, grilla 2×2 de `Información visible`, preferencias/exclusiones de especies (REQ-10), alcance Zona/Global (REQ-01), y panel Admin (reportes, cartel `Therianfóbico` y diccionario persistente). El Modo Patita y el tema oscuro NO se repiten acá: están en la barra superior.
 
 ---
 
@@ -93,7 +105,9 @@ En **Celular (`< md`)**: header compacto (logo + Campana de Notificaciones + Pat
 - NO incluir sonidos en match, mensajes ni notificaciones.
 - NO incluir buscador de chats grupales por locación.
 - NO incluir páginas `/about`, `/gallery`, equipo ni onboarding de 9 pasos.
-- NO incluir botones falsos de login social (`Google`, `Apple`, `Discord`, `Telegram`, `X`) ni enlaces de `Características` / `Comunidad` en el login.
+- NO incluir otros botones de login social además de **Google, X, Facebook y Bluesky** (nada de `Apple`, `Discord`, `Telegram`), ni enlaces de `Características` / `Comunidad` en el login.
+- NO instalar librerías nuevas ni usar `motion/react`; NO barras `PREVIEW` ni partículas pesadas.
+- NO duplicar el botón de Patita ni el de Modo Oscuro fuera de la barra superior.
 
 ---
 

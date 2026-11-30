@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Lock, Plus, Rss } from 'lucide-react'
-import { Btn, Chip, Vacio } from '../ui'
+import { Btn, Segmentado, Vacio } from '../ui'
 import type { Publicacion } from '../data'
 import { aplicarFiltros, FiltroVisibilidadFeed } from '../domain/discover/EstrategiasFiltrado'
 import { useMe, useStore } from '../store'
@@ -38,9 +38,7 @@ export function Inicio({ irAlChat }: { irAlChat: (salaId: string) => void }) {
         <p className="flex items-center gap-2 rounded-xl bg-brand/15 px-3 py-2 text-sm font-semibold text-ink"><Lock size={16} aria-hidden /> Modo Patita +18: solo ves contenido privado.</p>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar el inicio">
-          {FILTROS.map((f) => <Chip key={f.id} activo={filtro === f.id} onClick={() => setFiltro(f.id)}>{f.label}</Chip>)}
-        </div>
+        <Segmentado opciones={FILTROS} valor={filtro} onChange={setFiltro} label="Filtrar el inicio" className="surface-card w-full sm:w-auto sm:min-w-80" />
         <Btn onClick={() => setCrear(true)}><Plus size={17} aria-hidden /> Alerta de perdido</Btn>
       </div>
       {!me.esTherian && <p className="rounded-xl bg-surface-field px-3 py-2 text-sm text-ink-muted">Sos No-Therian: acá ves las alertas de perdidos. Los encuentros entre therians no se muestran.</p>}

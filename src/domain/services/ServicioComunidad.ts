@@ -1,6 +1,6 @@
-import type { Respuesta, User } from '../../data'
+import type { CategoriaReporte, Respuesta, User } from '../../data'
 import { ErrorPerfil, PerfilTherianBuilder } from '../profiles/PerfilTherianBuilder'
-import { fallo, ok, type DatosAlerta, type DatosPresencial, type DatosVirtual, type IRepositorioDB, type IServicioComunidad, type Permisos, type Resultado } from '../tipos'
+import { fallo, ok, type DatosAlerta, type DatosPresencial, type DatosSala, type DatosVirtual, type IRepositorioDB, type IServicioComunidad, type Permisos, type Resultado } from '../tipos'
 import type { ServicioChat } from './ServicioChat'
 import type { ServicioModeracion } from './ServicioModeracion'
 import type { ServicioPublicaciones } from './ServicioPublicaciones'
@@ -30,6 +30,9 @@ export class ServicioComunidad implements IServicioComunidad {
   cambiarEstadoAlerta(u: User, id: string, e: DatosAlerta['estado']): Resultado { return this.publicaciones.cambiarEstadoAlerta(u, id, e) }
   comentarAlerta(u: User, id: string, t: string): Resultado { return this.publicaciones.comentarAlerta(u, id, t) }
   contactarAlerta(u: User, id: string): Resultado<string> { return this.chat.contactarAlerta(u, id) }
+  crearSala(u: User, d: DatosSala): Resultado<string> { return this.chat.crearSala(u, d) }
+  alternarSala(u: User, salaId: string): Resultado { return this.chat.alternarSala(u, salaId) }
+  reportarProblema(u: User, c: CategoriaReporte, d: string): Resultado { return this.moderacion.reportarProblema(u, c, d) }
   hacerMatch(u: User, perfilId: string): Resultado<string> { return this.chat.hacerMatch(u, perfilId) }
   descartarPerfil(u: User, perfilId: string): Resultado { this.chat.marcarVisto(u, perfilId); return ok() }
   enviarMensaje(u: User, salaId: string, t: string): Resultado { return this.chat.enviarMensaje(u, salaId, t) }

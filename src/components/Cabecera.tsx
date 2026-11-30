@@ -1,38 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeftRight, LogOut, MoreVertical, Moon, PawPrint, Sun, UserRound } from 'lucide-react'
-import { Aviso, Btn, Interruptor, Modal } from '../ui'
-import { comunidad, useMe, useStore } from '../store'
+import { ArrowLeftRight, ChevronDown, KeyRound, LifeBuoy, LogOut, MoreVertical, Moon, PawPrint, ShieldCheck, Sun, UserRound } from 'lucide-react'
+import { Aviso, Btn, Modal } from '../ui'
+import { useMe, useStore } from '../store'
+import { TEXTO_PATITA, useAlternarPatita } from '../patita'
+import { CambioClave, CambioCuenta, ReportarProblema } from './ModalesCuenta'
 import { Notificaciones } from './Notificaciones'
 
-export const TEXTO_PATITA = 'Si sos fetichista y no querés que se enteren de tus actos, cliqueá aquí'
+const CIRCULO = 'grid size-11 place-items-center rounded-full border border-edge/20 bg-surface/80 text-ink transition hover:bg-surface-field'
 
-const ROLES = [
-  { id: 'u-ther', label: 'Therian (+18)' },
-  { id: 'u-no', label: 'No-Therian (+18)' },
-  { id: 'u-menor', label: 'Therian menor de 18' },
-  { id: 'u-admin', label: 'Administrador' },
-]
-
-export function useAlternarPatita() {
-  const me = useMe()
-  const [error, setError] = useState('')
-  const alternar = () => {
-    const r = comunidad.activarPatita(me, !me.patita)
-    setError(r.ok ? '' : r.motivo)
-    return r
-  }
-  return { error, alternar, limpiar: () => setError('') }
-}
-
-/** Interruptor Patita del header (REQ-11): bloqueado para menores de 18. */
+/** Único botón de Patita de la app (REQ-11): bloqueado para menores de 18. */
 export function PatitaSwitch() {
   const me = useMe()
   const { error, alternar, limpiar } = useAlternarPatita()
   const activo = me.patita && me.edad >= 18
   return (
     <>
-      <button onClick={alternar} aria-pressed={activo} aria-label="Modo Patita +18"
-        className={`grid size-11 place-items-center rounded-full border transition ${activo ? 'border-brand bg-brand text-on-brand' : 'border-edge/20 bg-surface text-ink hover:bg-surface-field'}`}>
+      <button onClick={alternar} aria-pressed={activo} aria-label="Modo Patita +18" title={TEXTO_PATITA}
+        className={`patita-btn grid size-11 place-items-center rounded-full border transition ${activo ? 'border-brand bg-brand text-on-brand' : 'border-edge/20 bg-surface/80 text-ink hover:bg-surface-field'}`}>
         <PawPrint size={20} aria-hidden />
       </button>
       {error && (
@@ -45,74 +29,72 @@ export function PatitaSwitch() {
   )
 }
 
+/** Único botón de Modo Oscuro de la app (también se usa en la barra del login web). */
 export function BotonTema() {
   const { db, alternarOscuro } = useStore()
   return (
-    <button onClick={alternarOscuro} aria-label={db.oscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
-      className="grid size-11 place-items-center rounded-full border border-edge/20 bg-surface text-ink hover:bg-surface-field">
+    <button onClick={alternarOscuro} aria-label={db.oscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'} className={CIRCULO}>
       {db.oscuro ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />}
     </button>
   )
 }
 
-/** Menú de cuenta `⋮`. */
-export function MenuCuenta({ irPerfil }: { irPerfil: () => void }) {
+type Dialogo = 'clave' | 'cuenta' | 'reporte' | null
+
+/** Menú de cuenta: capsula `Inicial + Nombre ⌄` en web, `⋮` en celular. */
+export function MenuCuenta({ irPerfil, irAdmin }: { irPerfil: () => void; irAdmin: () => void }) {
   const me = useMe()
-  const { db, logout, loginId, alternarOscuro } = useStore()
-  const { error, alternar } = useAlternarPatita()
+  const { logout } = useStore()
   const [abierto, setAbierto] = useState(false)
-  const [rol, setRol] = useState(false)
+  const [dialogo, setDialogo] = useState<Dialogo>(null)
   const ref = useRef<HTMLDivElement>(null)
-  const menor = me.edad < 18
 
   useEffect(() => {
     if (!abierto) return
-    const f = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setAbierto(false) }
-    document.addEventListener('mousedown', f)
-    return () => document.removeEventListener('mousedown', f)
+    const fuera = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setAbierto(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbierto(false) }
+    document.addEventListener('pointerdown', fuera)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', fuera); document.removeEventListener('keydown', esc) }
   }, [abierto])
 
-  const item = 'flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm font-semibold text-ink hover:bg-surface-field'
+  const item = 'flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm font-semibold text-ink transition-colors hover:bg-surface-field'
+  const abrir = (d: Dialogo) => { setAbierto(false); setDialogo(d) }
 
   return (
     <div ref={ref} className="relative">
       <button onClick={() => setAbierto(!abierto)} aria-label="Menú de cuenta" aria-haspopup="menu" aria-expanded={abierto}
-        className="grid size-11 place-items-center rounded-full border border-edge/20 bg-surface text-ink hover:bg-surface-field"><MoreVertical size={20} /></button>
+        className={`${CIRCULO} md:flex md:w-auto md:gap-2 md:py-0 md:pl-1.5 md:pr-3`}>
+        <MoreVertical size={20} aria-hidden className="md:hidden" />
+        <span className="hidden size-8 place-items-center rounded-full bg-brand/20 text-sm font-bold text-brand md:grid" aria-hidden>{me.nombre.charAt(0).toUpperCase()}</span>
+        <span className="hidden max-w-28 truncate text-sm font-semibold md:block">{me.nombre}</span>
+        <ChevronDown size={16} aria-hidden className={`hidden transition-transform duration-200 md:block ${abierto ? 'rotate-180' : ''}`} />
+      </button>
       {abierto && (
-        <div role="menu" className="surface-popover absolute right-0 top-12 z-40 w-72 overflow-hidden">
+        <div role="menu" className="menu-dark anim-pop absolute right-0 top-12 z-40 w-72 max-w-[calc(100vw-1.5rem)] overflow-hidden">
           <div className="border-b border-edge/10 px-4 py-3"><p className="font-bold text-ink">{me.nombre}</p><p className="text-xs text-ink-muted">{me.rol === 'admin' ? 'Administrador' : me.esTherian ? 'Therian' : 'No-Therian'} · {me.edad} años</p></div>
           <button role="menuitem" className={item} onClick={() => { setAbierto(false); irPerfil() }}><UserRound size={18} aria-hidden /> Mi perfil</button>
-          <button role="menuitem" className={item} onClick={alternarOscuro}>{db.oscuro ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />} Tema {db.oscuro ? 'claro' : 'oscuro'}</button>
-          <div className="border-y border-edge/10 bg-brand/5 p-3">
-            <div className="flex items-start gap-3">
-              <PawPrint size={20} className="mt-1 shrink-0 text-brand" aria-hidden />
-              <p className="flex-1 text-sm font-semibold text-ink">{TEXTO_PATITA}</p>
-              <Interruptor label="Modo Patita +18" activo={me.patita && !menor} disabled={menor} onChange={alternar} />
-            </div>
-            {(menor || error) && <p className="mt-2 text-xs font-semibold text-danger">Bloqueado: tenés que ser mayor de 18 años para usar el modo Patita.</p>}
-          </div>
-          <button role="menuitem" className={item} onClick={() => { setAbierto(false); setRol(true) }}><ArrowLeftRight size={18} aria-hidden /> Cambiar rol de prueba</button>
-          <button role="menuitem" className={`${item} !text-danger`} onClick={() => { setAbierto(false); logout() }}><LogOut size={18} aria-hidden /> Cerrar sesión</button>
+          <button role="menuitem" className={item} onClick={() => abrir('clave')}><KeyRound size={18} aria-hidden /> Cambio de contraseña</button>
+          <button role="menuitem" className={item} onClick={() => abrir('cuenta')}><ArrowLeftRight size={18} aria-hidden /> Cambio de cuenta</button>
+          <button role="menuitem" className={item} onClick={() => abrir('reporte')}><LifeBuoy size={18} aria-hidden /> Reportar un problema</button>
+          {me.rol === 'admin' && <button role="menuitem" className={item} onClick={() => { setAbierto(false); irAdmin() }}><ShieldCheck size={18} aria-hidden /> Panel Admin</button>}
+          <button role="menuitem" className={`${item} border-t border-edge/10 !text-danger`} onClick={() => { setAbierto(false); logout() }}><LogOut size={18} aria-hidden /> Cerrar sesión</button>
         </div>
       )}
-      {rol && (
-        <Modal titulo="Cambiar rol de prueba" onClose={() => setRol(false)}>
-          <div className="grid gap-2">
-            {ROLES.map((r) => <Btn key={r.id} variante={me.id === r.id ? 'primario' : 'secundario'} onClick={() => { loginId(r.id); setRol(false) }}>{r.label}</Btn>)}
-          </div>
-        </Modal>
-      )}
+      {dialogo === 'clave' && <CambioClave onClose={() => setDialogo(null)} />}
+      {dialogo === 'cuenta' && <CambioCuenta onClose={() => setDialogo(null)} />}
+      {dialogo === 'reporte' && <ReportarProblema onClose={() => setDialogo(null)} />}
     </div>
   )
 }
 
-export function ControlesHeader({ irPerfil }: { irPerfil: () => void }) {
+export function ControlesHeader({ irPerfil, irAdmin }: { irPerfil: () => void; irAdmin: () => void }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5 sm:gap-2">
       <Notificaciones />
-      <span className="hidden md:block"><BotonTema /></span>
+      <BotonTema />
       <PatitaSwitch />
-      <MenuCuenta irPerfil={irPerfil} />
+      <MenuCuenta irPerfil={irPerfil} irAdmin={irAdmin} />
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import type { User } from '../../data'
+import type { CategoriaReporte, User } from '../../data'
 import type { MotorEventosComunidad } from '../events/MotorEventosComunidad'
 import { fallo, ok, type ContextoModeracion, type IFiltroLenguaje, type IRepositorioDB, type IRepositorioDiccionario, type Resultado } from '../tipos'
 
@@ -38,6 +38,19 @@ export class ServicioModeracion {
     const limpias = [...new Set(palabras.map((p) => p.trim().toLowerCase()).filter(Boolean))]
     this.diccionario.guardar(limpias)
     this.motor.emitir({ tipo: 'diccionario-actualizado', adminNombre: admin.nombre })
+    return ok()
+  }
+
+  /** Guarda el reporte de forma persistente y avisa a los Administradores. */
+  reportarProblema(autor: User, categoria: CategoriaReporte, detalle: string): Resultado {
+    const d = detalle.trim()
+    if (d.length < 10) return fallo('Contanos un poco más: el detalle necesita al menos 10 caracteres.')
+    if (d.length > 600) return fallo('El detalle puede tener hasta 600 caracteres.')
+    this.repo.mutar((db) => ({
+      ...db,
+      reportes: [{ id: Math.random().toString(36).slice(2, 9), createdAt: new Date().toISOString(), autorId: autor.id, autor: autor.nombre, categoria, detalle: d }, ...db.reportes].slice(0, 100),
+    }))
+    this.motor.emitir({ tipo: 'problema-reportado', autor: autor.nombre, categoria })
     return ok()
   }
 

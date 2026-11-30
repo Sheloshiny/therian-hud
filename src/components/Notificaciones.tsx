@@ -2,13 +2,7 @@ import { useMemo, useState } from 'react'
 import { Bell, BellOff } from 'lucide-react'
 import { notificacionVisiblePara } from '../domain/events/visibilidad'
 import { comunidad, useMe, useStore } from '../store'
-
-const hace = (ts: number) => {
-  const m = Math.max(1, Math.round((Date.now() - ts) / 60000))
-  if (m < 60) return `hace ${m} min`
-  const h = Math.round(m / 60)
-  return h < 24 ? `hace ${h} h` : `hace ${Math.round(h / 24)} d`
-}
+import { Tiempo } from './Tiempo'
 
 /** Campana con contador de no leídas. Sin sonidos. */
 export function Notificaciones() {
@@ -26,14 +20,14 @@ export function Notificaciones() {
   return (
     <div className="relative">
       <button onClick={alternar} aria-label={`Notificaciones${sinLeer ? `, ${sinLeer} sin leer` : ''}`} aria-expanded={abierto}
-        className="relative grid size-11 place-items-center rounded-full border border-edge/20 bg-surface text-ink hover:bg-surface-field">
+        className="relative grid size-11 place-items-center rounded-full border border-edge/20 bg-surface/80 text-ink hover:bg-surface-field">
         <Bell size={20} aria-hidden />
-        {sinLeer > 0 && <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-danger px-1 text-[11px] font-bold leading-5 text-canvas">{sinLeer > 9 ? '9+' : sinLeer}</span>}
+        {sinLeer > 0 && <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-danger px-1 text-[11px] font-bold leading-5 text-on-danger">{sinLeer > 9 ? '9+' : sinLeer}</span>}
       </button>
       {abierto && (
         <>
           <div className="fixed inset-0 z-30" onClick={alternar} aria-hidden />
-          <div role="dialog" aria-label="Notificaciones" className="surface-popover fixed inset-x-3 top-[4.25rem] z-40 max-h-[70dvh] overflow-y-auto md:absolute md:inset-x-auto md:right-0 md:top-12 md:w-96">
+          <div role="dialog" aria-label="Notificaciones" className="surface-popover anim-pop fixed inset-x-3 top-[4.25rem] z-40 max-h-[70dvh] overflow-y-auto md:absolute md:inset-x-auto md:right-0 md:top-12 md:w-96">
             <div className="flex items-center justify-between border-b border-edge/10 px-4 py-3">
               <p className="font-bold text-ink">Notificaciones</p>
               <p className="text-xs text-ink-muted">{sinLeer} sin leer</p>
@@ -47,7 +41,7 @@ export function Notificaciones() {
                   return (
                     <li key={n.id} className={`border-b border-edge/10 px-4 py-3 last:border-0 ${nueva ? 'bg-brand/10' : ''}`}>
                       <p className={`text-sm ${nueva ? 'font-semibold text-ink' : 'text-ink-soft'}`}>{n.texto}</p>
-                      <p className="text-xs text-ink-muted">{hace(n.ts)}</p>
+                      <Tiempo de={n} className="text-xs text-ink-muted" />
                     </li>
                   )
                 })}

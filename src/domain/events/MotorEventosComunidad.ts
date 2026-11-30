@@ -11,6 +11,8 @@ export type EventoComunidad =
   | { tipo: 'rsvp'; titulo: string; autor: string; resp: Respuesta; destinatarioId: string }
   | { tipo: 'etiqueta-quitada'; usuarioId: string; adminNombre: string }
   | { tipo: 'diccionario-actualizado'; adminNombre: string }
+  | { tipo: 'sala-creada'; nombre: string; creadorId: string; privado: boolean }
+  | { tipo: 'problema-reportado'; autor: string; categoria: string }
 
 export interface ISuscriptorComunidad {
   alRecibirEvento(evento: EventoComunidad): void
@@ -72,6 +74,12 @@ export class SuscriptorNotificaciones implements ISuscriptorComunidad {
         break
       case 'etiqueta-quitada':
         this.agregar({ para: e.usuarioId, tipo: 'moderacion', texto: `${e.adminNombre} te quitó el cartel «Therianfóbico»` })
+        break
+      case 'sala-creada':
+        this.agregar({ para: '*', excluirId: e.creadorId, soloTherian: true, soloPrivado: e.privado, tipo: 'encuentro', texto: `Nueva sala disponible: ${e.nombre}` })
+        break
+      case 'problema-reportado':
+        this.agregar({ para: 'admins', tipo: 'moderacion', texto: `${e.autor} reportó un problema (${e.categoria})` })
         break
       case 'diccionario-actualizado':
         this.agregar({ para: 'admins', tipo: 'moderacion', texto: `${e.adminNombre} actualizó el diccionario de palabras prohibidas` })

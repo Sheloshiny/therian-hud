@@ -1,7 +1,9 @@
-import type { Respuesta, User } from '../../data'
-import { fallo, type DatosAlerta, type DatosPresencial, type DatosVirtual, type IRepositorioDB, type IServicioComunidad, type Permisos, type Resultado } from '../tipos'
+import type { CategoriaReporte, Respuesta, User } from '../../data'
+import { calcularEdad } from '../profiles/edad'
+import { fallo, type DatosAlerta, type DatosPresencial, type DatosSala, type DatosVirtual, type IRepositorioDB, type IServicioComunidad, type Permisos, type Resultado } from '../tipos'
 
 const SOLO_THERIANS = 'Los encuentros virtuales y de manada son solo para therians.'
+const SOLO_THERIANS_SALAS = 'Las salas y encuentros de manada son exclusivos para therians. Tu chat 1 a 1 sigue disponible.'
 const SOLO_ADMIN = 'Esta acción es exclusiva del rol Administrador.'
 
 /**
@@ -19,9 +21,11 @@ export class ProxySeguridadComunidad implements IServicioComunidad {
     this.repo = repo
   }
 
-  /** Relee al usuario desde el repositorio: no se confía en una copia vieja del cliente. */
+  /** Relee al usuario desde el repositorio: no se confía en una copia vieja del cliente. La edad sale de la fecha de nacimiento. */
   private fresco(u: User): User {
-    return this.repo.leer().users.find((x) => x.id === u.id) ?? u
+    const x = this.repo.leer().users.find((y) => y.id === u.id) ?? u
+    const edad = x.birthDate ? calcularEdad(x.birthDate) : x.edad
+    return edad === x.edad ? x : { ...x, edad }
   }
 
   permisos(u: User): Permisos {
@@ -37,6 +41,15 @@ export class ProxySeguridadComunidad implements IServicioComunidad {
     const x = this.fresco(u)
     return x.esTherian ? this.real.crearEncuentroPresencial(x, d) : fallo(SOLO_THERIANS)
   }
+  crearSala(u: User, d: DatosSala): Resultado<string> {
+    const x = this.fresco(u)
+    return x.esTherian ? this.real.crearSala(x, d) : fallo(SOLO_THERIANS_SALAS)
+  }
+  alternarSala(u: User, salaId: string): Resultado {
+    const x = this.fresco(u)
+    return x.esTherian ? this.real.alternarSala(x, salaId) : fallo(SOLO_THERIANS_SALAS)
+  }
+  reportarProblema(u: User, c: CategoriaReporte, d: string): Resultado { return this.real.reportarProblema(this.fresco(u), c, d) }
   alternarVirtual(u: User, id: string): Resultado {
     const x = this.fresco(u)
     return x.esTherian ? this.real.alternarVirtual(x, id) : fallo(SOLO_THERIANS)
@@ -48,7 +61,7 @@ export class ProxySeguridadComunidad implements IServicioComunidad {
   enviarMensaje(u: User, salaId: string, texto: string): Resultado {
     const x = this.fresco(u)
     const sala = this.repo.leer().salas.find((s) => s.id === salaId)
-    if (sala?.tipo === 'grupo' && !x.esTherian) return fallo('Las salas de manada son solo para therians. Tu chat 1 a 1 sigue disponible.')
+    if (sala?.tipo === 'grupo' && !x.esTherian) return fallo(SOLO_THERIANS_SALAS)
     return this.real.enviarMensaje(x, salaId, texto)
   }
   activarPatita(u: User, activo: boolean): Resultado {

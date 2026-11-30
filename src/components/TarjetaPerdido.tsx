@@ -3,6 +3,7 @@ import { Coins, Lock, MapPin, MessageCircle, Search, Send } from 'lucide-react'
 import type { AlertaTherianPerdido, EstadoPerdido } from '../data'
 import { Aviso, Btn, Chip, Fobico } from '../ui'
 import { comunidad, useMe, useStore } from '../store'
+import { Tiempo } from './Tiempo'
 
 const ESTADOS: EstadoPerdido[] = ['Perdido', 'Avistado', 'Encontrado']
 const TONO = { Perdido: 'peligro', Avistado: 'aviso', Encontrado: 'exito' } as const
@@ -44,7 +45,7 @@ export function TarjetaPerdido({ a, irAlChat }: { a: AlertaTherianPerdido; irAlC
       <p className="text-ink-soft">{a.descripcion}</p>
       <p className="flex items-center gap-1 text-sm text-ink-muted"><MapPin size={14} aria-hidden /> Última zona vista: <b className="text-ink">{a.zona}</b></p>
       <p className="flex items-center gap-1 rounded-xl bg-warn/15 px-2 py-1 text-sm font-semibold text-ink"><Coins size={16} aria-hidden /> Recompensa: {a.recompensa || 'No especificada'}</p>
-      <p className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">Publicó {a.creador} ({a.reportaRol}){fobicoDe(a.creadorId) && <Fobico />}</p>
+      <p className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">Publicó {a.creador} ({a.reportaRol}) · <Tiempo de={a} />{fobicoDe(a.creadorId) && <Fobico />}</p>
 
       {puedeCambiar ? (
         <div className="grid grid-cols-3 gap-2" role="group" aria-label="Estado de la alerta">
@@ -60,7 +61,7 @@ export function TarjetaPerdido({ a, irAlChat }: { a: AlertaTherianPerdido; irAlC
         <ul className="mb-2 space-y-2">
           {a.comentarios.map((c) => (
             <li key={c.id} className="rounded-xl bg-surface-field px-3 py-2 text-sm">
-              <span className="flex flex-wrap items-center gap-1 font-bold text-ink">{c.autor}{fobicoDe(c.autorId) && <Fobico />}</span>
+              <span className="flex flex-wrap items-center gap-1 font-bold text-ink">{c.autor}{fobicoDe(c.autorId) && <Fobico />}<Tiempo de={c} className="text-xs font-normal text-ink-muted" /></span>
               <span className="text-ink-soft">{c.texto}</span>
             </li>
           ))}

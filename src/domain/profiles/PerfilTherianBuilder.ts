@@ -1,4 +1,6 @@
+import { formatearNombre } from './nombres'
 import { CIUDADES, type Alcance, type Therian, type User } from '../../data'
+import { calcularEdad } from './edad'
 
 export class ErrorPerfil extends Error {}
 
@@ -25,8 +27,10 @@ export class PerfilTherianBuilder {
     return new PerfilTherianBuilder({ ...usuario })
   }
 
-  datosBasicos(d: { nombre: string; email: string; pass: string; edad: number }): this {
-    this.u = { ...this.u, nombre: d.nombre.trim(), email: d.email.trim(), pass: d.pass, edad: d.edad }
+  /** Si llega `birthDate`, la edad se calcula desde la fecha de nacimiento (única fuente de verdad). */
+  datosBasicos(d: { nombre: string; email: string; pass: string; edad?: number; birthDate?: string }): this {
+    const edad = d.birthDate ? calcularEdad(d.birthDate) : (d.edad ?? 0)
+    this.u = { ...this.u, nombre: formatearNombre(d.nombre), email: d.email.trim(), pass: d.pass, edad, ...(d.birthDate ? { birthDate: d.birthDate } : {}) }
     return this
   }
 
@@ -76,7 +80,7 @@ export class PerfilTherianBuilder {
 
   /** Atajo para armar un therian con id propio. */
   static therian(d: Omit<Therian, 'id'> & { id?: string }): Therian {
-    return { ...d, id: d.id ?? `t-${nuevoId()}`, nombre: d.nombre.trim() }
+    return { ...d, id: d.id ?? `t-${nuevoId()}`, nombre: formatearNombre(d.nombre) }
   }
 
   build(): User {

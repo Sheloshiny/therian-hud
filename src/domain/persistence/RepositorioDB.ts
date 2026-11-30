@@ -1,4 +1,5 @@
-import { seedDB, type DB } from '../../data'
+import { formatearNombre } from '../profiles/nombres'
+import { seedDB, seedSalasAbiertas, type DB } from '../../data'
 import type { IGatewayPersistencia, IRepositorioDB, IRepositorioDiccionario } from '../tipos'
 
 export const CLAVE_DB = 'therianhub-v2'
@@ -18,7 +19,11 @@ export class RepositorioDB implements IRepositorioDB, IRepositorioDiccionario {
   private cargar(): DB {
     const guardado = this.gateway.leer<DB>(CLAVE_DB)
     // Completa campos que falten si el dato viene de una versión anterior.
-    return guardado && Array.isArray(guardado.users) ? { ...seedDB(), ...guardado } : seedDB()
+    if (!guardado || !Array.isArray(guardado.users)) return seedDB()
+    const salas = guardado.salas ?? []
+    // Datos de una versión anterior: se suman las salas abiertas de ejemplo y el listado de reportes.
+    const users = guardado.users.map((u) => ({ ...u, nombre: formatearNombre(u.nombre), therians: (u.therians ?? []).map((t) => ({ ...t, nombre: formatearNombre(t.nombre) })) }))
+    return { ...seedDB(), ...guardado, users, salas: salas.some((s) => s.compartida) ? salas : [...salas, ...seedSalasAbiertas(Date.now())], reportes: guardado.reportes ?? [] }
   }
 
   leer = (): DB => this.estado

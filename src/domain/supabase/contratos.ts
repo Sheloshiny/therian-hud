@@ -1,5 +1,5 @@
-import type { AlertaTherianPerdido, Presencial, Respuesta, User, Virtual } from '../../data'
-import type { DatosAlerta, DatosPresencial, DatosVirtual, Resultado } from '../tipos'
+import type { AlertaTherianPerdido, Presencial, Respuesta, Sala, User, Virtual } from '../../data'
+import type { DatosAlerta, DatosPresencial, DatosSala, DatosVirtual, Resultado } from '../tipos'
 
 export interface ResultadoRegistro {
   /** `null` cuando el proyecto exige confirmar el correo antes de iniciar sesión. */
@@ -37,5 +37,19 @@ export interface IServicioEncuentros {
   alternarVirtual(u: User, id: string): Promise<Resultado>
   responderRSVP(u: User, id: string, r: Respuesta): Promise<Resultado>
   /** Tiempo real: avisa cuando cambia algo. Devuelve la baja de la suscripción. */
+  suscribir(alCambiar: () => void): () => void
+}
+
+/** Salas y mensajes (chat 1 a 1 y grupal). Local o remoto (RPC de Supabase). */
+export interface IServicioChat {
+  /** `uid` es quien mira: los 1 a 1 se le muestran como propios. */
+  listar(uid: string): Promise<Resultado<Sala[]>>
+  crearSala(u: User, d: DatosSala): Promise<Resultado<string>>
+  alternarSala(u: User, salaId: string): Promise<Resultado>
+  enviarMensaje(u: User, salaId: string, texto: string): Promise<Resultado>
+  /** Abre (o reutiliza) el 1 a 1 de un match; devuelve el id de la sala. */
+  hacerMatch(u: User, perfilId: string): Promise<Resultado<string>>
+  /** Abre (o reutiliza) el 1 a 1 con quien publicó una alerta; devuelve el id de la sala. */
+  contactarAlerta(u: User, alertaId: string): Promise<Resultado<string>>
   suscribir(alCambiar: () => void): () => void
 }

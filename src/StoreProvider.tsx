@@ -6,7 +6,7 @@ import { modoSupabase } from './supabaseClient'
 import { DEMO_IDS, StoreContext, type Store } from './store'
 
 const CLAVE_SESION = 'therianhub-v2-sesion'
-const { repo, gateway, auth, alertas, encuentros } = servicios
+const { repo, gateway, auth, alertas, encuentros, salas } = servicios
 const DEMO_CLAVE = import.meta.env.VITE_DEMO_PASSWORD as string | undefined
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -37,7 +37,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /** Pone al usuario de Supabase en el estado de la app (la UI sigue leyendo `db.users`). */
   const entrar = useCallback((u: User) => {
-    repo.mutar((d) => ({ ...d, users: [...d.users.filter((x) => x.id !== u.id), u], perdidos: [], virtuales: [], presenciales: [] }))
+    repo.mutar((d) => ({ ...d, users: [...d.users.filter((x) => x.id !== u.id), u], perdidos: [], virtuales: [], presenciales: [], salas: [] }))
     setErrorRemoto(null)
     setSesion(u.id)
   }, [])
@@ -51,6 +51,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const refrescarEncuentros = useCallback(async () => {
     const r = await encuentros.listar()
     if (r.ok) { repo.mutar((d) => ({ ...d, ...r.valor })); setErrorRemoto(null) }
+    else setErrorRemoto(r.motivo)
+  }, [])
+
+  const refrescarSalas = useCallback(async (uid: string) => {
+    const r = await salas.listar(uid)
+    if (r.ok) { repo.mutar((d) => ({ ...d, salas: r.valor })); setErrorRemoto(null) }
     else setErrorRemoto(r.motivo)
   }, [])
 
@@ -71,7 +77,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       else if (r.valor) entrar(r.valor)
       setCargandoSesion(false)
     })
-    const baja = auth.alCerrarSesion(() => { setSesion(null); repo.mutar((d) => ({ ...d, perdidos: [], virtuales: [], presenciales: [] })) })
+    const baja = auth.alCerrarSesion(() => { setSesion(null); repo.mutar((d) => ({ ...d, perdidos: [], virtuales: [], presenciales: [], salas: [] })) })
     return () => { vivo = false; baja() }
   }, [entrar])
 
@@ -80,10 +86,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!auth || !sesion) return
     void refrescarAlertas()
     void refrescarEncuentros()
+    void refrescarSalas(sesion)
     const bajaAlertas = alertas.suscribir(() => { void refrescarAlertas() })
     const bajaEncuentros = encuentros.suscribir(() => { void refrescarEncuentros() })
-    return () => { bajaAlertas(); bajaEncuentros() }
-  }, [sesion, refrescarAlertas, refrescarEncuentros])
+    const bajaSalas = salas.suscribir(() => { void refrescarSalas(sesion) })
+    return () => { bajaAlertas(); bajaEncuentros(); bajaSalas() }
+  }, [sesion, refrescarAlertas, refrescarEncuentros, refrescarSalas])
 
   const loginRemoto = useCallback(async (email: string, clave: string): Promise<string | null> => {
     if (!auth) return null
@@ -134,9 +142,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /** Tras escribir en Supabase se relee todo: lo que se ve es lo que quedó guardado en la base. */
   const tras = useCallback(async <T,>(r: Resultado<T>): Promise<Resultado<T>> => {
-    if (auth) await Promise.all([refrescarAlertas(), refrescarEncuentros(), sincronizarUsuario()])
+    if (auth) await Promise.all([refrescarAlertas(), refrescarEncuentros(), me ? refrescarSalas(me.id) : null, sincronizarUsuario()])
     return r
-  }, [refrescarAlertas, refrescarEncuentros, sincronizarUsuario])
+  }, [refrescarAlertas, refrescarEncuentros, refrescarSalas, sincronizarUsuario, me])
 
   const store: Store = {
     db,
@@ -154,10 +162,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     crearEncuentroPresencial: async (d) => (me ? tras(await encuentros.crearPresencial(me, d)) : fallo('Tenés que iniciar sesión.')),
     alternarVirtual: async (id) => (me ? tras(await encuentros.alternarVirtual(me, id)) : fallo('Tenés que iniciar sesión.')),
     responderRSVP: async (id, r) => (me ? tras(await encuentros.responderRSVP(me, id, r)) : fallo('Tenés que iniciar sesión.')),
+    crearSala: async (d) => (me ? tras(await salas.crearSala(me, d)) : fallo('Tenés que iniciar sesión.')),
+    alternarSala: async (id) => (me ? tras(await salas.alternarSala(me, id)) : fallo('Tenés que iniciar sesión.')),
+    enviarMensaje: async (id, texto) => (me ? tras(await salas.enviarMensaje(me, id, texto)) : fallo('Tenés que iniciar sesión.')),
+    hacerMatch: async (id) => (me ? tras(await salas.hacerMatch(me, id)) : fallo('Tenés que iniciar sesión.')),
+    contactarAlerta: async (id) => (me ? tras(await salas.contactarAlerta(me, id)) : fallo('Tenés que iniciar sesión.')),
     logout: () => {
       if (auth) {
         void auth.cerrarSesion().then((r) => { if (!r.ok) setErrorRemoto(r.motivo) })
-        repo.mutar((d) => ({ ...d, perdidos: [], virtuales: [], presenciales: [] }))
+        repo.mutar((d) => ({ ...d, perdidos: [], virtuales: [], presenciales: [], salas: [] }))
       }
       setSesion(null)
     },

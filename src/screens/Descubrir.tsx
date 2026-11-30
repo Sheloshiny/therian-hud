@@ -9,7 +9,7 @@ import { TarjetaTherian } from '../components/TarjetaTherian'
 const UMBRAL = 90
 
 export function Descubrir({ irAlChat }: { irAlChat: (salaId: string) => void }) {
-  const { db, updateMe } = useStore()
+  const { db, updateMe, hacerMatch } = useStore()
   const me = useMe()
   const [match, setMatch] = useState<{ perfil: Perfil; salaId: string } | null>(null)
   const [dx, setDx] = useState(0)
@@ -30,8 +30,7 @@ export function Descubrir({ irAlChat }: { irAlChat: (salaId: string) => void }) 
     setSaliendo(dir)
     window.setTimeout(() => {
       if (dir === 1) {
-        const r = comunidad.hacerMatch(me, actual.id)
-        if (r.ok) setMatch({ perfil: actual, salaId: r.valor })
+        void hacerMatch(actual.id).then((r) => { if (r.ok) setMatch({ perfil: actual, salaId: r.valor }) })
       } else {
         comunidad.descartarPerfil(me, actual.id)
       }

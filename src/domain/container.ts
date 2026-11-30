@@ -10,12 +10,14 @@ import { CreadorAlertaPerdido, CreadorEncuentro, CreadorSala } from './publicati
 import { ProxySeguridadComunidad } from './security/ProxySeguridadComunidad'
 import { ServicioAlertasLocal } from './services/ServicioAlertasLocal'
 import { ServicioEncuentrosLocal } from './services/ServicioEncuentrosLocal'
+import { ServicioChatLocal } from './services/ServicioChatLocal'
 import { ServicioChat } from './services/ServicioChat'
 import { ServicioComunidad } from './services/ServicioComunidad'
 import { ServicioModeracion } from './services/ServicioModeracion'
 import { ServicioPublicaciones } from './services/ServicioPublicaciones'
-import type { IServicioAlertas, IServicioAuth, IServicioEncuentros } from './supabase/contratos'
+import type { IServicioAlertas, IServicioAuth, IServicioChat, IServicioEncuentros } from './supabase/contratos'
 import { ServicioAlertasSupabase } from './supabase/ServicioAlertasSupabase'
+import { ServicioChatSupabase } from './supabase/ServicioChatSupabase'
 import { ServicioEncuentrosSupabase } from './supabase/ServicioEncuentrosSupabase'
 import { ServicioAuthSupabase } from './supabase/ServicioAuthSupabase'
 import type { IGatewayPersistencia, IServicioComunidad, IServicioMapa } from './tipos'
@@ -29,6 +31,8 @@ export interface ContenedorServicios {
   alertas: IServicioAlertas
   /** Encuentros virtuales/presenciales + RSVP: remotos (RPC de Supabase) o locales. */
   encuentros: IServicioEncuentros
+  /** Salas y mensajes: remotos (RPC de Supabase) o locales. */
+  salas: IServicioChat
   /** Autenticación real; `null` en modo local. */
   auth: IServicioAuth | null
   mapa: IServicioMapa
@@ -56,9 +60,10 @@ export class EnsambladorApp {
     const comunidad = new ProxySeguridadComunidad(real, repo)
     const alertas = modoSupabase ? new ServicioAlertasSupabase() : new ServicioAlertasLocal(comunidad)
     const encuentros = modoSupabase ? new ServicioEncuentrosSupabase() : new ServicioEncuentrosLocal(comunidad)
+    const salas = modoSupabase ? new ServicioChatSupabase() : new ServicioChatLocal(comunidad)
     const auth = modoSupabase ? new ServicioAuthSupabase() : null
 
-    return { gateway, repo, comunidad, alertas, encuentros, auth, mapa: new AdaptadorMapaOSM(), media: new LocalCanvasMediaAdapter(), oauth: new OAuthProviderAdapter('u-ther') }
+    return { gateway, repo, comunidad, alertas, encuentros, salas, auth, mapa: new AdaptadorMapaOSM(), media: new LocalCanvasMediaAdapter(), oauth: new OAuthProviderAdapter('u-ther') }
   }
 }
 

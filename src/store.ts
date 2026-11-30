@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 import type { DB, EstadoPerdido, Respuesta, User } from './data'
 import { servicios } from './domain/container'
 import { PerfilTherianBuilder } from './domain/profiles/PerfilTherianBuilder'
-import type { DatosAlerta, DatosPresencial, DatosVirtual, Resultado } from './domain/tipos'
+import type { DatosAlerta, DatosPresencial, DatosSala, DatosVirtual, Resultado } from './domain/tipos'
 
 export type DemoKind = 'therian' | 'no-therian' | 'menor' | 'admin'
 export const DEMO_IDS: Record<DemoKind, string> = { therian: 'u-ther', 'no-therian': 'u-no', menor: 'u-menor', admin: 'u-admin' }
@@ -27,6 +27,11 @@ export interface Store {
   crearEncuentroPresencial: (d: DatosPresencial) => Promise<Resultado<string>>
   alternarVirtual: (id: string) => Promise<Resultado>
   responderRSVP: (id: string, r: Respuesta) => Promise<Resultado>
+  crearSala: (d: DatosSala) => Promise<Resultado<string>>
+  alternarSala: (salaId: string) => Promise<Resultado>
+  enviarMensaje: (salaId: string, texto: string) => Promise<Resultado>
+  hacerMatch: (perfilId: string) => Promise<Resultado<string>>
+  contactarAlerta: (alertaId: string) => Promise<Resultado<string>>
   logout: () => void
   updateMe: (patch: Partial<User>) => void
   alternarOscuro: () => void

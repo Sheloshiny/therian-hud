@@ -16,7 +16,7 @@ const TIPOS: { id: TipoCreacion; label: string; Icono: typeof MessageSquare }[] 
 /** Modal único para crear una sala de chat, un encuentro virtual o uno presencial (el Proxy decide los permisos). */
 export function CrearSalaGrupo({ tipoInicial, onClose, onCreada }: { tipoInicial: TipoCreacion; onClose: () => void; onCreada: (t: TipoCreacion) => void }) {
   const me = useMe()
-  const { crearEncuentroVirtual, crearEncuentroPresencial } = useStore()
+  const { crearEncuentroVirtual, crearEncuentroPresencial, crearSala } = useStore()
   const permitido = comunidad.permisos(me).encuentros
   const [tipo, setTipo] = useState<TipoCreacion>(tipoInicial)
   const [f, setF] = useState({ nombre: '', descripcion: '', etiqueta: '', capacidad: '', cuando: '', lugar: '', ciudad: Object.keys(CIUDADES)[0], fecha: '', hora: '' })
@@ -38,7 +38,7 @@ export function CrearSalaGrupo({ tipoInicial, onClose, onCreada }: { tipoInicial
     if (!abierta && especies.length === 0) return setError('Elegí al menos una especie o dejala abierta a todas.')
     const comunes: DatosComunes = { descripcion: f.descripcion, especies: abierta ? [] : especies, etiqueta: f.etiqueta, capacidad: f.capacidad ? cap : undefined, privado: privada }
     const r = tipo === 'sala'
-      ? comunidad.crearSala(me, { nombre: f.nombre, ...comunes })
+      ? await crearSala({ nombre: f.nombre, ...comunes })
       : tipo === 'virtual'
         ? await crearEncuentroVirtual({ titulo: f.nombre, cuando: f.cuando, modalidad, actividades: acts, ...comunes })
         : await crearEncuentroPresencial({ titulo: f.nombre, lugar: f.lugar, ciudad: f.ciudad, fecha: f.fecha, hora: f.hora, ...comunes })

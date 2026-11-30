@@ -19,6 +19,8 @@ const DEMOS: { k: DemoKind; label: string }[] = [
   { k: 'admin', label: 'Administrador' },
 ]
 
+const esperar = (ms: number) => new Promise<void>((res) => window.setTimeout(res, ms))
+
 const PILARES = [
   { t: 'Respeto primero', d: 'Un filtro de lenguaje cuida el chat y las publicaciones. Quien insulta recibe el cartel público «Therianfóbico».', Icono: ShieldCheck },
   { t: 'Encuentros con la manada', d: 'Virtuales y presenciales, con mapa, confirmación de asistencia y salas de chat para organizarse.', Icono: Users },
@@ -53,9 +55,14 @@ function scrollToSection(id: string) {
 }
 
 export function AuthScreen() {
+  const { cargandoSesion, errorRemoto, modoRemoto } = useStore()
   const [modo, setModo] = useState<Modo>('login')
   const irAcceso = (m: Modo) => { setModo(m); scrollToSection('acceso') }
   const enlace = 'group relative inline-flex min-h-11 items-center whitespace-nowrap px-3 text-sm font-semibold text-ink-soft transition-colors hover:text-brand focus-visible:text-brand'
+
+  if (cargandoSesion) {
+    return <div className="grid min-h-[100dvh] place-items-center p-6"><p className="font-semibold text-ink-soft" role="status">Conectando con Supabase…</p></div>
+  }
 
   return (
     <div className="min-h-[100dvh]">
@@ -111,6 +118,8 @@ export function AuthScreen() {
       <section id="acceso" className="grid min-h-[100dvh] scroll-mt-16 place-items-center overflow-x-clip px-4 py-8 md:min-h-0 md:py-14" aria-label="Ingreso y registro">
         <div className="flex w-full max-w-[27.5rem] flex-col items-center">
           <BrandLogo tamano="lg" className="auth-app-logo mb-5" />
+          {modoRemoto && <p className="mb-3 text-center text-xs font-semibold text-ink-muted">Modo Supabase: las cuentas y alertas son reales</p>}
+          {errorRemoto && <div className="mb-3 w-full"><Aviso>{errorRemoto}</Aviso></div>}
           {modo === 'login' ? <Login modo={modo} setModo={setModo} /> : <Registro modo={modo} setModo={setModo} />}
           <AccesosDemo />
         </div>
@@ -189,12 +198,16 @@ function estadoDe(p: { cargando: boolean; hayError: boolean; completo: boolean; 
 
 /** Acceso social (Google, X, Facebook, Bluesky) detrás de OAuthProviderAdapter: por ahora flujo simulado. */
 function AccesoSocial() {
-  const { loginId } = useStore()
+  const { loginId, loginSocial, modoRemoto } = useStore()
   const [pendiente, setPendiente] = useState<string | null>(null)
+  const [error, setError] = useState('')
   const entrar = (id: ProveedorOAuth, nombre: string) => {
     if (pendiente) return
     setPendiente(nombre)
-    void oauth.autenticar(id).then((i) => loginId(i.cuentaDemoId))
+    setError('')
+    // Modo Supabase: redirección real al proveedor (la página se va). Modo local: flujo simulado con la cuenta demo.
+    const flujo = modoRemoto ? loginSocial(id) : oauth.autenticar(id).then((i) => loginId(i.cuentaDemoId))
+    void flujo.then((e) => { if (e) { setError(e); setPendiente(null) } else if (!modoRemoto) setPendiente(null) })
   }
   return (
     <div className="mt-5">
@@ -209,24 +222,30 @@ function AccesoSocial() {
           </button>
         ))}
       </div>
-      {pendiente && <p className="mt-3 text-center text-sm font-semibold text-ink-soft" role="status">Conectando con {pendiente}… (simulación de acceso, sin servidor)</p>}
+      {pendiente && <p className="mt-3 text-center text-sm font-semibold text-ink-soft" role="status">Conectando con {pendiente}…{!modoRemoto && ' (simulación de acceso, sin servidor)'}</p>}
+      {error && <div className="mt-3"><Aviso>{error}</Aviso></div>}
     </div>
   )
 }
 
 function AccesosDemo() {
-  const { loginId } = useStore()
+  const { loginId, modoRemoto } = useStore()
+  const [error, setError] = useState('')
+  // En modo Supabase los chips entran con cuentas reales usando VITE_DEMO_PASSWORD, que queda dentro del paquete público:
+  // si no está definida (producción/Netlify) no se muestran.
+  if (modoRemoto && !import.meta.env.VITE_DEMO_PASSWORD) return null
   return (
     <div className="mt-5 w-full rounded-2xl border border-edge/10 bg-surface/50 px-3 py-3">
       <p className="mb-2 flex items-center gap-1 text-xs font-semibold text-ink-muted"><Sparkles size={13} aria-hidden /> Accesos rápidos de prueba</p>
       <div className="grid grid-cols-2 gap-2">
         {DEMOS.map((d) => (
-          <button key={d.k} type="button" onClick={() => loginId(DEMO_IDS[d.k])}
+          <button key={d.k} type="button" onClick={() => { setError(''); void loginId(DEMO_IDS[d.k]).then((e) => { if (e) setError(e) }) }}
             className="flex min-h-11 items-center justify-center gap-1 rounded-full border border-edge/20 bg-surface-field/80 px-2 text-xs font-semibold text-ink-soft transition hover:border-brand hover:text-brand">
             {d.k === 'admin' && <Shield size={13} aria-hidden />}{d.label}
           </button>
         ))}
       </div>
+      {error && <div className="mt-3"><Aviso>{error}</Aviso></div>}
     </div>
   )
 }
@@ -253,10 +272,9 @@ function Login({ modo, setModo }: { modo: Modo; setModo: (m: Modo) => void }) {
     setIntento((i) => i + 1)
     if (errEmail || !passOk) return
     setCargando(true)
-    window.setTimeout(() => {
-      const r = login(email, pass, recordar)
+    void Promise.all([login(email, pass, recordar), esperar(500)]).then(([r]) => {
       if (r) { setErrorCred(r); setCargando(false) }
-    }, 500)
+    })
   }
 
   return (
@@ -292,7 +310,8 @@ function Login({ modo, setModo }: { modo: Modo; setModo: (m: Modo) => void }) {
 }
 
 function Registro({ modo, setModo }: { modo: Modo; setModo: (m: Modo) => void }) {
-  const { db, registrar } = useStore()
+  const { db, registrar, modoRemoto } = useStore()
+  const minClave = modoRemoto ? 6 : 4
   const [paso, setPaso] = useState<1 | 2>(1)
   const [f, setF] = useState({ nombre: '', email: '', pass: '', confirmar: '', birthDate: '', vestuario: '', gustos: '' })
   const [esTherian, setEsTherian] = useState<boolean | null>(null)
@@ -312,12 +331,12 @@ function Registro({ modo, setModo }: { modo: Modo; setModo: (m: Modo) => void })
   const nombreOk = f.nombre.trim().length >= 2 && f.nombre.trim().length <= 24
   const emailOk = EMAIL_OK.test(f.email.trim())
   const repetido = emailOk && db.users.some((u) => u.email.toLowerCase() === f.email.trim().toLowerCase())
-  const passOk = f.pass.length >= 4
+  const passOk = f.pass.length >= minClave
   const confirmOk = f.confirmar !== '' && f.confirmar === f.pass
   const errores = {
     nombre: nombreOk ? '' : 'Poné tu alias (2 a 24 caracteres).',
     email: !emailOk ? 'Ingresá un correo válido.' : repetido ? 'Ese correo ya está registrado.' : '',
-    pass: passOk ? '' : 'La clave necesita al menos 4 caracteres.',
+    pass: passOk ? '' : `La clave necesita al menos ${minClave} caracteres.`,
     confirmar: confirmOk ? '' : 'Las claves no coinciden.',
     nacimiento: nac.valida ? '' : nac.mensaje,
     therian: esTherian === null ? 'Elegí si sos therian o no.' : '',
@@ -352,7 +371,9 @@ function Registro({ modo, setModo }: { modo: Modo; setModo: (m: Modo) => void })
       const usuario = { ...b.build(), novedades }
       setError('')
       setCargando(true)
-      window.setTimeout(() => registrar(usuario), 500)
+      void Promise.all([registrar(usuario), esperar(500)]).then(([r]) => {
+        if (r) { setError(r); setCargando(false) }
+      })
     } catch (err) {
       setError(err instanceof ErrorPerfil ? err.message : 'No se pudo crear la cuenta.')
     }

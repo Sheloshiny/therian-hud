@@ -84,12 +84,12 @@ function Presenciales({ abrirCrear }: { abrirCrear: () => void }) {
 }
 
 function ProponerPresencial({ onClose, salaId }: { onClose: () => void; salaId?: string }) {
-  const me = useMe()
+  const { crearEncuentroPresencial } = useStore()
   const [p, setP] = useState({ titulo: '', lugar: '', ciudad: Object.keys(CIUDADES)[0], fecha: '', hora: '' })
   const [error, setError] = useState('')
-  const enviar = (e: FormEvent) => {
+  const enviar = async (e: FormEvent) => {
     e.preventDefault()
-    const r = comunidad.crearEncuentroPresencial(me, { ...p, salaId })
+    const r = await crearEncuentroPresencial({ ...p, salaId })
     if (r.ok) onClose()
     else setError(r.motivo)
   }
@@ -115,7 +115,7 @@ function ProponerPresencial({ onClose, salaId }: { onClose: () => void; salaId?:
 // ───────────── Chat ─────────────
 function Chat({ salaInicial, onChatAbierto, abrirCrear, inicialGrupo }: { salaInicial: string | null; onChatAbierto: (abierto: boolean) => void; abrirCrear: () => void; inicialGrupo: boolean }) {
   const me = useMe()
-  const { db } = useStore()
+  const { db, alternarSala } = useStore()
   const [abierta, setAbierta] = useState<string | null>(salaInicial)
   // La lista parte en la pestaña del chat que se abre desde afuera (match o «Contactar»)
   const [lista, setLista] = useState<'1a1' | 'grupo'>(() => db.salas.find((x) => x.id === salaInicial)?.tipo ?? (inicialGrupo ? 'grupo' : '1a1'))
@@ -179,7 +179,7 @@ function Chat({ salaInicial, onChatAbierto, abrirCrear, inicialGrupo }: { salaIn
                     <p className="font-bold text-ink">{s.nombre}</p>
                     {s.descripcion && <p className="text-sm text-ink-muted">{s.descripcion}</p>}
                   </div>
-                  <Btn className="shrink-0" onClick={() => { const r = comunidad.alternarSala(me, s.id); setAvisoUnirse(r.ok ? '' : r.motivo); if (r.ok) setAbierta(s.id) }}>Unirme</Btn>
+                  <Btn className="shrink-0" onClick={async () => { const r = await alternarSala(s.id); setAvisoUnirse(r.ok ? '' : r.motivo); if (r.ok) setAbierta(s.id) }}>Unirme</Btn>
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
                   <Users size={13} aria-hidden /> {s.miembros?.length ?? 0}{s.capacidad ? `/${s.capacidad}` : ''}
@@ -212,16 +212,16 @@ function Chat({ salaInicial, onChatAbierto, abrirCrear, inicialGrupo }: { salaIn
 
 function SalaChat({ sala, volver }: { sala: Sala; volver: () => void }) {
   const me = useMe()
-  const { db } = useStore()
+  const { db, alternarSala, enviarMensaje } = useStore()
   const [texto, setTexto] = useState('')
   const [aviso, setAviso] = useState('')
   const [proponer, setProponer] = useState(false)
   const fin = useRef<HTMLDivElement>(null)
   useEffect(() => { fin.current?.scrollIntoView({ block: 'end' }) }, [sala.mensajes.length])
 
-  const enviar = (e: FormEvent) => {
+  const enviar = async (e: FormEvent) => {
     e.preventDefault()
-    const r = comunidad.enviarMensaje(me, sala.id, texto)
+    const r = await enviarMensaje(sala.id, texto)
     setAviso(r.ok ? '' : r.motivo)
     if (r.ok || r.motivo.startsWith('Bloqueado')) setTexto('')
   }
@@ -237,7 +237,7 @@ function SalaChat({ sala, volver }: { sala: Sala; volver: () => void }) {
           </p>
         </div>
         {sala.compartida && (
-          <Btn variante="secundario" onClick={() => { comunidad.alternarSala(me, sala.id); volver() }} aria-label={`Salir de ${sala.nombre}`}><LogOut size={16} aria-hidden /> Salir</Btn>
+          <Btn variante="secundario" onClick={() => { void alternarSala(sala.id); volver() }} aria-label={`Salir de ${sala.nombre}`}><LogOut size={16} aria-hidden /> Salir</Btn>
         )}
       </div>
       <div className="flex-1 space-y-2 overflow-y-auto p-3" aria-live="polite">

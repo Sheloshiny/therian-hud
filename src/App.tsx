@@ -9,6 +9,9 @@ import { Social } from './screens/Social'
 import { Perfil } from './screens/Perfil'
 import { BrandLogo } from './components/BrandLogo'
 import { ControlesHeader } from './components/Cabecera'
+import { WebLoginTransition } from './components/WebLoginTransition'
+import { CompletarCuenta } from './components/CompletarCuenta'
+import { AppSplashScreen } from './components/AppSplashScreen'
 
 type Tab = 'inicio' | 'descubrir' | 'social' | 'perfil'
 
@@ -20,16 +23,24 @@ const TABS: { id: Tab; label: string; Icono: LucideIcon }[] = [
 ]
 
 function Shell() {
-  const { me } = useStore()
+  const { me, requiereCompletarCuenta } = useStore()
   const [tab, setTab] = useState<Tab>('inicio')
   const [sala, setSala] = useState<string | null>(null)
   const [chatAbierto, setChatAbierto] = useState(false)
+  // Transición web: solo en el paso no autenticado -> autenticado en md+ (no al recargar ni en móvil/PWA)
+  const [habiaSesion, setHabiaSesion] = useState(!!me)
+  const [transicion, setTransicion] = useState(false)
+  if (habiaSesion !== !!me) {
+    setHabiaSesion(!!me)
+    if (me && window.matchMedia('(min-width: 768px) and (not (display-mode: standalone))').matches) setTransicion(true)
+  }
   const alAbrirChat = useCallback((v: boolean) => setChatAbierto(v), [])
 
   // Al cambiar de sección se vuelve arriba (sin animación de scroll suave)
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [tab])
 
   if (!me) return <AuthScreen />
+  if (requiereCompletarCuenta) return <CompletarCuenta />
 
   const irAlChat = (id: string) => { setSala(id); setTab('social') }
   const ir = (t: Tab) => { if (t !== 'social') setSala(null); setTab(t) }
@@ -66,6 +77,8 @@ function Shell() {
         </div>
       </main>
 
+      {transicion && <WebLoginTransition alTerminar={() => setTransicion(false)} />}
+
       {dockVisible && (
         <nav aria-label="Secciones" className="fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex justify-center px-3 md:hidden">
           <div className="gdock">
@@ -83,5 +96,5 @@ function Shell() {
 }
 
 export default function App() {
-  return <StoreProvider><Shell /></StoreProvider>
+  return <StoreProvider><Shell /><AppSplashScreen /></StoreProvider>
 }

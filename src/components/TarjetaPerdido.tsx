@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Coins, Lock, MapPin, MessageCircle, Search, Send } from 'lucide-react'
 import type { AlertaTherianPerdido, EstadoPerdido } from '../data'
 import { Aviso, Btn, Chip, Fobico } from '../ui'
-import { comunidad, useMe, useStore } from '../store'
+import { useMe, useStore } from '../store'
 import { Tiempo } from './Tiempo'
 
 const ESTADOS: EstadoPerdido[] = ['Perdido', 'Avistado', 'Encontrado']
@@ -10,26 +10,26 @@ const TONO = { Perdido: 'peligro', Avistado: 'aviso', Encontrado: 'exito' } as c
 
 export function TarjetaPerdido({ a, irAlChat }: { a: AlertaTherianPerdido; irAlChat: (salaId: string) => void }) {
   const me = useMe()
-  const { db } = useStore()
+  const { db, comentarAlerta, cambiarEstadoAlerta, contactarAlerta } = useStore()
   const [texto, setTexto] = useState('')
   const [error, setError] = useState('')
   const esMia = a.creadorId === me.id
   const puedeCambiar = esMia || me.rol === 'admin'
   const fobicoDe = (id: string) => !!db.users.find((u) => u.id === id)?.fobico
 
-  const comentar = (e: FormEvent) => {
+  const comentar = async (e: FormEvent) => {
     e.preventDefault()
-    const r = comunidad.comentarAlerta(me, a.id, texto)
+    const r = await comentarAlerta(a.id, texto)
     setError(r.ok ? '' : r.motivo)
     if (r.ok) setTexto('')
   }
-  const contactar = () => {
-    const r = comunidad.contactarAlerta(me, a.id)
+  const contactar = async () => {
+    const r = await contactarAlerta(a.id)
     if (r.ok) irAlChat(r.valor)
     else setError(r.motivo)
   }
-  const cambiar = (estado: EstadoPerdido) => {
-    const r = comunidad.cambiarEstadoAlerta(me, a.id, estado)
+  const cambiar = async (estado: EstadoPerdido) => {
+    const r = await cambiarEstadoAlerta(a.id, estado)
     setError(r.ok ? '' : r.motivo)
   }
 

@@ -1,19 +1,19 @@
 import { useMemo, useState } from 'react'
 import { Bell, BellOff } from 'lucide-react'
 import { notificacionVisiblePara } from '../domain/events/visibilidad'
-import { comunidad, useMe, useStore } from '../store'
+import { useMe, useStore } from '../store'
 import { Tiempo } from './Tiempo'
 
 /** Campana con contador de no leídas. Sin sonidos. */
 export function Notificaciones() {
   const me = useMe()
-  const { db } = useStore()
+  const { db, marcarNotificacionesLeidas } = useStore()
   const [abierto, setAbierto] = useState(false)
   const mias = useMemo(() => db.notificaciones.filter((n) => notificacionVisiblePara(n, me)), [db.notificaciones, me])
   const sinLeer = mias.filter((n) => !n.leidaPor.includes(me.id)).length
 
   const alternar = () => {
-    if (abierto) comunidad.marcarNotificacionesLeidas(me)
+    if (abierto) void marcarNotificacionesLeidas()
     setAbierto(!abierto)
   }
 

@@ -2,15 +2,16 @@ import { useState } from 'react'
 import { Lock, Users } from 'lucide-react'
 import type { Virtual } from '../data'
 import { Aviso, Btn, Chip } from '../ui'
-import { comunidad, useMe } from '../store'
+import { useMe, useStore } from '../store'
 import { Tiempo } from './Tiempo'
 
 export function TarjetaVirtual({ v }: { v: Virtual }) {
   const me = useMe()
+  const { alternarVirtual } = useStore()
   const [error, setError] = useState('')
   const unido = v.miembros.includes(me.nombre)
-  const alternar = () => {
-    const r = comunidad.alternarVirtual(me, v.id)
+  const alternar = async () => {
+    const r = await alternarVirtual(v.id)
     setError(r.ok ? '' : r.motivo)
   }
   return (

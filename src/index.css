@@ -255,9 +255,10 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
+    /* La pantalla de carga (.splash) queda exenta: su secuencia debe correr siempre completa */
+    *:not(.splash, .splash *),
+    *:not(.splash, .splash *)::before,
+    *:not(.splash, .splash *)::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
@@ -617,3 +618,155 @@
 }
 @keyframes draw-check { to { stroke-dashoffset: 0; } }
 @keyframes ripple { to { transform: scale(30); opacity: 0; } }
+
+/* ── Pantalla de carga de la App (AppSplashScreen): cuadros 1–5 de PantallaCargaNew.jpg ──
+   Solo anima opacity y transform. Oculta en escritorio web (md+ fuera de standalone). */
+@layer components {
+  .splash {
+    --p1a: #f8b6d2; --p1b: #bcd8f6; --p1c: #bdf0d2;
+    --p2a: #ffc8a2; --p2b: #ffe3b0; --p2c: #ffb7c4;
+    --splash-a: #bef7e8; --splash-b: #92e6d5;
+    --splash-halo: rgb(255 255 255 / 0.9);
+    --splash-glow: rgb(255 255 255 / 0.55);
+    --splash-line: #fff;
+    --splash-fill: #ffb6d3; --splash-lila: #c9b3f7; --splash-amarillo: #fff0a3;
+    --pop: cubic-bezier(0.2, 0.9, 0.3, 1.15);
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: block;
+    height: 100dvh;
+    width: 100vw;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+    background: linear-gradient(180deg, var(--splash-a), var(--splash-b));
+    font-family: var(--font-brand);
+  }
+  [data-theme="dark"] .splash {
+    --splash-a: #123a40; --splash-b: #08191f;
+    --splash-halo: rgb(190 255 240 / 0.45);
+    --splash-glow: rgb(150 240 225 / 0.22);
+    --splash-line: rgb(255 255 255 / 0.92);
+  }
+  [data-theme="fetish"] .splash {
+    --splash-a: #2a1747; --splash-b: #0f0a1c;
+    --splash-halo: rgb(230 200 255 / 0.45);
+    --splash-glow: rgb(200 160 255 / 0.22);
+    --splash-line: rgb(255 255 255 / 0.9);
+  }
+  .splash[data-saliendo] { animation: splash-salida 250ms ease-out forwards; }
+  @media (min-width: 768px) {
+    @media not (display-mode: standalone) { .splash { display: none; } }
+  }
+
+  /* Cuadro 4: halo nebular blanco suave detrás del logo */
+  .splash-nebula {
+    position: absolute; left: 50%; top: 46%; width: 130%; aspect-ratio: 1.4;
+    margin: 0 0 0 -65%; translate: 0 -50%;
+    background:
+      radial-gradient(ellipse 45% 32% at 42% 52%, var(--splash-glow), transparent 70%),
+      radial-gradient(ellipse 38% 26% at 66% 44%, var(--splash-glow), transparent 70%);
+    opacity: 0;
+    animation: splash-halo 500ms ease-out 1050ms both;
+  }
+
+  /* Cuadro 5: haz diagonal iridiscente de esquina inferior izquierda a superior derecha */
+  .splash-brillo {
+    position: absolute; top: -40%; left: 22%; width: 56%; height: 180%;
+    background: linear-gradient(90deg, transparent 0%, rgb(255 190 225 / 0.45) 22%, rgb(255 242 170 / 0.55) 36%, rgb(170 255 220 / 0.55) 52%, rgb(170 205 255 / 0.5) 68%, rgb(215 190 255 / 0.4) 82%, transparent 100%);
+    opacity: 0;
+    transform: translate3d(-150%, 0, 0) rotate(33deg);
+    animation: splash-barrido 450ms ease-out 1400ms both;
+  }
+
+  /* Patitas (cuadros 1 y 2) con sombra difusa; el halo se intensifica en el cuadro 3 */
+  .splash-paw { position: absolute; width: min(36vw, 190px); aspect-ratio: 1; opacity: 0; }
+  .splash-paw-svg { position: relative; width: 100%; height: 100%; filter: drop-shadow(0 8px 14px rgb(0 60 50 / 0.26)); }
+  .splash-halo {
+    position: absolute; inset: -22%;
+    border-radius: 9999px;
+    background: radial-gradient(circle, var(--splash-halo) 0%, transparent 68%);
+    opacity: 0.18;
+    animation: splash-halo 380ms ease-out 700ms both;
+  }
+  .splash-paw-1 { top: 11%; left: 8%; --giro: -8deg; animation: splash-pop 300ms var(--pop) 0ms both; }
+  .splash-paw-2 { bottom: 12%; right: 8%; --giro: 10deg; animation: splash-pop 300ms var(--pop) 350ms both; }
+
+  /* Logo: THERIAN (cuadro 3) y HUB (cuadro 4) con contorno blanco grueso */
+  .splash-logo {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 0.02em; pointer-events: none;
+    font-size: clamp(2.6rem, 15vw, 4.4rem); line-height: 0.95;
+    margin-top: -4vh;
+  }
+  .splash-palabra {
+    font-weight: 800; letter-spacing: 0.02em;
+    color: var(--splash-fill);
+    -webkit-text-stroke: 0.2em var(--splash-line);
+    paint-order: stroke fill;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 4px 8px rgb(60 40 120 / 0.22));
+    opacity: 0;
+  }
+  .splash-palabra .l-lila { color: var(--splash-lila); }
+  .splash-palabra .l-amarillo { color: var(--splash-amarillo); }
+  .splash-hub { font-size: 1.28em; }
+  .splash-therian { animation: splash-sube 320ms var(--pop) 700ms both; }
+  .splash-hub { animation: splash-sube 320ms var(--pop) 1050ms both; }
+
+  /* Cuadro 5: destellos de 4 puntas y puntitos alrededor de patitas y texto */
+  .splash-spark {
+    position: absolute; opacity: 0; margin: -1em 0 0 -1em;
+    filter: drop-shadow(0 0 6px #fff);
+    animation: splash-brilla 420ms ease-out var(--d) both;
+  }
+  .splash-punto {
+    position: absolute; width: 5px; height: 5px; border-radius: 9999px; background: #fff;
+    box-shadow: 0 0 6px 1px #fff; opacity: 0;
+    animation: splash-brilla 420ms ease-out var(--d) both;
+  }
+
+  @keyframes splash-pop {
+    from { opacity: 0; transform: scale(0.55) rotate(var(--giro)); }
+    to { opacity: 1; transform: scale(1) rotate(var(--giro)); }
+  }
+  @keyframes splash-sube {
+    from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.92); }
+    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  }
+  @keyframes splash-halo { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+  @keyframes splash-barrido {
+    0% { opacity: 0; transform: translate3d(-150%, 0, 0) rotate(33deg); }
+    30% { opacity: 1; }
+    100% { opacity: 0.9; transform: translate3d(30%, 0, 0) rotate(33deg); }
+  }
+  @keyframes splash-brilla {
+    0% { opacity: 0; transform: scale(0) rotate(-30deg); }
+    55% { opacity: 1; transform: scale(1.15) rotate(10deg); }
+    100% { opacity: 0.9; transform: scale(0.85) rotate(0deg); }
+  }
+  @keyframes splash-salida { from { opacity: 1; } to { opacity: 0; } }
+}
+
+/* ── Transición web post-login (WebLoginTransition): el movimiento lo calcula requestAnimationFrame en el componente ── */
+@layer components {
+  .wlt {
+    position: fixed; inset: 0; z-index: 50; display: block; width: 100vw; height: 100dvh;
+    padding: 0; border: 0; cursor: pointer; overflow: hidden;
+    --cerceta: #3f8f94; --cerceta-hondo: #2a6f76; --cerceta-claro: #5fb0b2;
+    --paw-glow: rgb(255 255 255 / 0.7); --paw-glow-2: rgb(150 110 230 / 0.4);
+    background: radial-gradient(120% 90% at 50% 38%, color-mix(in srgb, var(--cerceta-claro) 90%, transparent) 0%, color-mix(in srgb, var(--cerceta) 92%, transparent) 45%, color-mix(in srgb, var(--cerceta-hondo) 95%, transparent) 100%);
+    font-family: var(--font-brand);
+  }
+  :root[data-theme="dark"] .wlt { --paw-glow: rgb(125 211 252 / 0.6); --paw-glow-2: rgb(110 231 183 / 0.35); }
+  :root[data-theme="fetish"] .wlt { --paw-glow: rgb(196 181 253 / 0.65); --paw-glow-2: rgb(220 60 110 / 0.4); }
+  .wlt-svg { filter: drop-shadow(0 0 8px var(--paw-glow)) drop-shadow(0 4px 10px var(--paw-glow-2)); }
+  .wlt-texto {
+    position: absolute; left: 0; right: 0; bottom: 12%; text-align: center;
+    font-size: clamp(1.1rem, 1.8vw, 1.5rem); font-weight: 700; letter-spacing: 0.02em;
+    color: #fff; text-shadow: 0 2px 14px rgb(10 50 56 / 0.45);
+  }
+}

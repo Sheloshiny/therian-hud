@@ -3,25 +3,28 @@ import { CheckCircle2, Shield, UserRound } from 'lucide-react'
 import type { CategoriaReporte } from '../data'
 import { validarCambioClave } from '../domain/profiles/credenciales'
 import { Aviso, Btn, Chip, Modal, inputCls } from '../ui'
-import { comunidad, useMe, useStore } from '../store'
+import { useMe, useStore } from '../store'
 import { BotonCTA } from './BotonCTA'
 import { CampoFlotante } from './CampoFlotante'
 
 /** Cambio de contraseña: clave actual, nueva y confirmación; actualiza la cuenta activa. */
 export function CambioClave({ onClose }: { onClose: () => void }) {
   const me = useMe()
-  const { updateMe } = useStore()
+  const { cambiarClave, modoRemoto } = useStore()
+  const [error, setError] = useState('')
   const [v, setV] = useState({ actual: '', nueva: '', confirmar: '' })
   const [intento, setIntento] = useState(0)
   const [hecho, setHecho] = useState(false)
-  const e = validarCambioClave(me.pass, v.actual, v.nueva, v.confirmar)
+  const e = validarCambioClave(modoRemoto ? v.actual : me.pass, v.actual, v.nueva, v.confirmar)
   const set = (k: keyof typeof v) => (x: string) => setV({ ...v, [k]: x })
-  const enviar = (ev: FormEvent) => {
+  const enviar = async (ev: FormEvent) => {
     ev.preventDefault()
     setIntento((i) => i + 1)
+    setError('')
     if (e.actual || e.nueva || e.confirmar) return
-    updateMe({ pass: v.nueva })
-    setHecho(true)
+    const r = await cambiarClave(v.actual, v.nueva)
+    if (r.ok) setHecho(true)
+    else setError(r.motivo)
   }
   return (
     <Modal titulo="Cambio de contraseña" onClose={onClose} ancho="max-w-sm">
@@ -40,6 +43,7 @@ export function CambioClave({ onClose }: { onClose: () => void }) {
             <CampoFlotante label="Clave nueva" tipo="password" valor={v.nueva} onChange={set('nueva')} autoComplete="new-password" error={e.nueva} valido={!e.nueva} forzar={intento > 0} sacudir={intento} />
             <CampoFlotante label="Confirmar clave nueva" tipo="password" valor={v.confirmar} onChange={set('confirmar')} autoComplete="new-password" error={e.confirmar} valido={!e.confirmar} forzar={intento > 0} sacudir={intento} />
           </div>
+          {error && <Aviso>{error}</Aviso>}
           <div className="mt-3 grid grid-cols-2 gap-2">
             <Btn variante="secundario" type="button" onClick={onClose}>Cancelar</Btn>
             <BotonCTA type="submit">Guardar</BotonCTA>
@@ -53,7 +57,15 @@ export function CambioClave({ onClose }: { onClose: () => void }) {
 /** Selector rápido para alternar entre las cuentas registradas y de demostración sin perder datos. */
 export function CambioCuenta({ onClose }: { onClose: () => void }) {
   const me = useMe()
-  const { db, loginId } = useStore()
+  const { db, loginId, modoRemoto } = useStore()
+  if (modoRemoto) {
+    return (
+      <Modal titulo="Cambio de cuenta" onClose={onClose}>
+        <p className="text-ink-soft">Estás usando <b>{me.email}</b> con Supabase. Para entrar con otra cuenta, cerrá sesión y volvé a ingresar.</p>
+        <Btn className="mt-4 w-full" onClick={onClose}>Entendido</Btn>
+      </Modal>
+    )
+  }
   return (
     <Modal titulo="Cambio de cuenta" onClose={onClose}>
       <p className="mb-3 text-sm text-ink-muted">Tus datos quedan guardados en cada cuenta. Elegí con cuál seguir.</p>
@@ -62,7 +74,7 @@ export function CambioCuenta({ onClose }: { onClose: () => void }) {
           const actual = u.id === me.id
           return (
             <li key={u.id}>
-              <button type="button" disabled={actual} aria-current={actual} onClick={() => { loginId(u.id); onClose() }}
+              <button type="button" disabled={actual} aria-current={actual} onClick={() => { void loginId(u.id); onClose() }}
                 className={`flex min-h-14 w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${actual ? 'border-brand bg-brand/10' : 'border-edge/15 bg-surface-field/60 hover:bg-surface-field'}`}>
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand/15 font-bold text-brand" aria-hidden>{u.nombre.charAt(0).toUpperCase()}</span>
                 <span className="min-w-0 flex-1">
@@ -88,14 +100,14 @@ const CATEGORIAS: { id: CategoriaReporte; label: string }[] = [
 
 /** Reporte de problemas: se guarda de forma persistente y avisa al Administrador. */
 export function ReportarProblema({ onClose }: { onClose: () => void }) {
-  const me = useMe()
+  const { reportarProblema } = useStore()
   const [cat, setCat] = useState<CategoriaReporte>('bug-visual')
   const [detalle, setDetalle] = useState('')
   const [error, setError] = useState('')
   const [hecho, setHecho] = useState(false)
-  const enviar = (e: FormEvent) => {
+  const enviar = async (e: FormEvent) => {
     e.preventDefault()
-    const r = comunidad.reportarProblema(me, cat, detalle)
+    const r = await reportarProblema(cat, detalle)
     if (r.ok) setHecho(true)
     else setError(r.motivo)
   }

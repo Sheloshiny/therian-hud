@@ -8,16 +8,29 @@ import { LocalStorageGateway } from './persistence/LocalStorageGateway'
 import { RepositorioDB } from './persistence/RepositorioDB'
 import { CreadorAlertaPerdido, CreadorEncuentro, CreadorSala } from './publications/CreadorPublicacion'
 import { ProxySeguridadComunidad } from './security/ProxySeguridadComunidad'
+import { ServicioAlertasLocal } from './services/ServicioAlertasLocal'
+import { ServicioEncuentrosLocal } from './services/ServicioEncuentrosLocal'
 import { ServicioChat } from './services/ServicioChat'
 import { ServicioComunidad } from './services/ServicioComunidad'
 import { ServicioModeracion } from './services/ServicioModeracion'
 import { ServicioPublicaciones } from './services/ServicioPublicaciones'
+import type { IServicioAlertas, IServicioAuth, IServicioEncuentros } from './supabase/contratos'
+import { ServicioAlertasSupabase } from './supabase/ServicioAlertasSupabase'
+import { ServicioEncuentrosSupabase } from './supabase/ServicioEncuentrosSupabase'
+import { ServicioAuthSupabase } from './supabase/ServicioAuthSupabase'
 import type { IGatewayPersistencia, IServicioComunidad, IServicioMapa } from './tipos'
+import { modoSupabase } from '../supabaseClient'
 
 export interface ContenedorServicios {
   gateway: IGatewayPersistencia
   repo: RepositorioDB
   comunidad: IServicioComunidad
+  /** Alertas de perdidos: remotas (RPC de Supabase) o locales según `VITE_USE_SUPABASE`. */
+  alertas: IServicioAlertas
+  /** Encuentros virtuales/presenciales + RSVP: remotos (RPC de Supabase) o locales. */
+  encuentros: IServicioEncuentros
+  /** Autenticación real; `null` en modo local. */
+  auth: IServicioAuth | null
   mapa: IServicioMapa
   media: IMediaUploadAdapter
   oauth: IOAuthProviderAdapter
@@ -40,7 +53,12 @@ export class EnsambladorApp {
     const publicaciones = new ServicioPublicaciones(repo, motor, filtro, moderacion, chat, new CreadorEncuentro(), new CreadorAlertaPerdido())
     const real = new ServicioComunidad(repo, publicaciones, chat, moderacion)
 
-    return { gateway, repo, comunidad: new ProxySeguridadComunidad(real, repo), mapa: new AdaptadorMapaOSM(), media: new LocalCanvasMediaAdapter(), oauth: new OAuthProviderAdapter('u-ther') }
+    const comunidad = new ProxySeguridadComunidad(real, repo)
+    const alertas = modoSupabase ? new ServicioAlertasSupabase() : new ServicioAlertasLocal(comunidad)
+    const encuentros = modoSupabase ? new ServicioEncuentrosSupabase() : new ServicioEncuentrosLocal(comunidad)
+    const auth = modoSupabase ? new ServicioAuthSupabase() : null
+
+    return { gateway, repo, comunidad, alertas, encuentros, auth, mapa: new AdaptadorMapaOSM(), media: new LocalCanvasMediaAdapter(), oauth: new OAuthProviderAdapter('u-ther') }
   }
 }
 

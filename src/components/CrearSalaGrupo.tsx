@@ -3,7 +3,7 @@ import { Check, Lock, MessageSquare, Video, MapPin } from 'lucide-react'
 import { ACTIVIDADES, CIUDADES } from '../data'
 import type { DatosComunes } from '../domain/tipos'
 import { Aviso, Btn, Campo, Chip, Modal, SelectorEspecies, inputCls } from '../ui'
-import { comunidad, useMe } from '../store'
+import { comunidad, useMe, useStore } from '../store'
 
 export type TipoCreacion = 'sala' | 'virtual' | 'presencial'
 
@@ -16,6 +16,7 @@ const TIPOS: { id: TipoCreacion; label: string; Icono: typeof MessageSquare }[] 
 /** Modal único para crear una sala de chat, un encuentro virtual o uno presencial (el Proxy decide los permisos). */
 export function CrearSalaGrupo({ tipoInicial, onClose, onCreada }: { tipoInicial: TipoCreacion; onClose: () => void; onCreada: (t: TipoCreacion) => void }) {
   const me = useMe()
+  const { crearEncuentroVirtual, crearEncuentroPresencial } = useStore()
   const permitido = comunidad.permisos(me).encuentros
   const [tipo, setTipo] = useState<TipoCreacion>(tipoInicial)
   const [f, setF] = useState({ nombre: '', descripcion: '', etiqueta: '', capacidad: '', cuando: '', lugar: '', ciudad: Object.keys(CIUDADES)[0], fecha: '', hora: '' })
@@ -30,7 +31,7 @@ export function CrearSalaGrupo({ tipoInicial, onClose, onCreada }: { tipoInicial
   const mayor = me.edad >= 18
   const privada = mayor && (me.patita || privadaOpt)
 
-  const enviar = (e: FormEvent) => {
+  const enviar = async (e: FormEvent) => {
     e.preventDefault()
     const cap = Number(f.capacidad)
     if (f.capacidad && (!Number.isInteger(cap) || cap < 2 || cap > 500)) return setError('La capacidad tiene que ser un número entero entre 2 y 500.')
@@ -39,8 +40,8 @@ export function CrearSalaGrupo({ tipoInicial, onClose, onCreada }: { tipoInicial
     const r = tipo === 'sala'
       ? comunidad.crearSala(me, { nombre: f.nombre, ...comunes })
       : tipo === 'virtual'
-        ? comunidad.crearEncuentroVirtual(me, { titulo: f.nombre, cuando: f.cuando, modalidad, actividades: acts, ...comunes })
-        : comunidad.crearEncuentroPresencial(me, { titulo: f.nombre, lugar: f.lugar, ciudad: f.ciudad, fecha: f.fecha, hora: f.hora, ...comunes })
+        ? await crearEncuentroVirtual({ titulo: f.nombre, cuando: f.cuando, modalidad, actividades: acts, ...comunes })
+        : await crearEncuentroPresencial({ titulo: f.nombre, lugar: f.lugar, ciudad: f.ciudad, fecha: f.fecha, hora: f.hora, ...comunes })
     if (r.ok) { onCreada(tipo); onClose() } else setError(r.motivo)
   }
 

@@ -84,12 +84,12 @@ function Presenciales({ abrirCrear }: { abrirCrear: () => void }) {
 }
 
 function ProponerPresencial({ onClose, salaId }: { onClose: () => void; salaId?: string }) {
-  const me = useMe()
+  const { crearEncuentroPresencial } = useStore()
   const [p, setP] = useState({ titulo: '', lugar: '', ciudad: Object.keys(CIUDADES)[0], fecha: '', hora: '' })
   const [error, setError] = useState('')
-  const enviar = (e: FormEvent) => {
+  const enviar = async (e: FormEvent) => {
     e.preventDefault()
-    const r = comunidad.crearEncuentroPresencial(me, { ...p, salaId })
+    const r = await crearEncuentroPresencial({ ...p, salaId })
     if (r.ok) onClose()
     else setError(r.motivo)
   }

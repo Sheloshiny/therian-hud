@@ -1,19 +1,23 @@
 import { useState, type FormEvent } from 'react'
 import type { DatosAlerta } from '../domain/tipos'
 import { Aviso, Btn, Campo, Modal, inputCls } from '../ui'
-import { comunidad, useMe } from '../store'
+import { useStore } from '../store'
 
 export function CrearAlerta({ onClose }: { onClose: () => void }) {
-  const me = useMe()
+  const { publicarAlerta } = useStore()
+  const [enviando, setEnviando] = useState(false)
   const [f, setF] = useState({ nombre: '', descripcion: '', zona: '', recompensa: '' })
   const [rol, setRol] = useState<DatosAlerta['reportaRol']>('Dueño')
   const [estado, setEstado] = useState<DatosAlerta['estado']>('Perdido')
   const [error, setError] = useState('')
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
 
-  const enviar = (e: FormEvent) => {
+  const enviar = async (e: FormEvent) => {
     e.preventDefault()
-    const r = comunidad.publicarAlerta(me, { ...f, reportaRol: rol, estado })
+    setError('')
+    setEnviando(true)
+    const r = await publicarAlerta({ ...f, reportaRol: rol, estado })
+    setEnviando(false)
     if (r.ok) onClose()
     else setError(r.motivo)
   }
@@ -34,7 +38,7 @@ export function CrearAlerta({ onClose }: { onClose: () => void }) {
           {(['Perdido', 'Avistado', 'Encontrado'] as const).map((s) => <Btn key={s} type="button" variante={estado === s ? 'primario' : 'secundario'} aria-pressed={estado === s} onClick={() => setEstado(s)} className="px-1">{s}</Btn>)}
         </div>
         {error && <div className="mt-3"><Aviso>{error}</Aviso></div>}
-        <Btn type="submit" className="mt-4 w-full">Publicar alerta</Btn>
+        <Btn type="submit" disabled={enviando} className="mt-4 w-full">{enviando ? 'Publicando…' : 'Publicar alerta'}</Btn>
       </form>
     </Modal>
   )

@@ -53,7 +53,15 @@ export function CambioClave({ onClose }: { onClose: () => void }) {
 /** Selector rápido para alternar entre las cuentas registradas y de demostración sin perder datos. */
 export function CambioCuenta({ onClose }: { onClose: () => void }) {
   const me = useMe()
-  const { db, loginId } = useStore()
+  const { db, loginId, modoRemoto } = useStore()
+  if (modoRemoto) {
+    return (
+      <Modal titulo="Cambio de cuenta" onClose={onClose}>
+        <p className="text-ink-soft">Estás usando <b>{me.email}</b> con Supabase. Para entrar con otra cuenta, cerrá sesión y volvé a ingresar.</p>
+        <Btn className="mt-4 w-full" onClick={onClose}>Entendido</Btn>
+      </Modal>
+    )
+  }
   return (
     <Modal titulo="Cambio de cuenta" onClose={onClose}>
       <p className="mb-3 text-sm text-ink-muted">Tus datos quedan guardados en cada cuenta. Elegí con cuál seguir.</p>
@@ -62,7 +70,7 @@ export function CambioCuenta({ onClose }: { onClose: () => void }) {
           const actual = u.id === me.id
           return (
             <li key={u.id}>
-              <button type="button" disabled={actual} aria-current={actual} onClick={() => { loginId(u.id); onClose() }}
+              <button type="button" disabled={actual} aria-current={actual} onClick={() => { void loginId(u.id); onClose() }}
                 className={`flex min-h-14 w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${actual ? 'border-brand bg-brand/10' : 'border-edge/15 bg-surface-field/60 hover:bg-surface-field'}`}>
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand/15 font-bold text-brand" aria-hidden>{u.nombre.charAt(0).toUpperCase()}</span>
                 <span className="min-w-0 flex-1">

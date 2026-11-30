@@ -1,7 +1,8 @@
 import { createContext, useContext } from 'react'
-import type { DB, User } from './data'
+import type { DB, EstadoPerdido, Respuesta, User } from './data'
 import { servicios } from './domain/container'
 import { PerfilTherianBuilder } from './domain/profiles/PerfilTherianBuilder'
+import type { DatosAlerta, DatosPresencial, DatosVirtual, Resultado } from './domain/tipos'
 
 export type DemoKind = 'therian' | 'no-therian' | 'menor' | 'admin'
 export const DEMO_IDS: Record<DemoKind, string> = { therian: 'u-ther', 'no-therian': 'u-no', menor: 'u-menor', admin: 'u-admin' }
@@ -9,9 +10,23 @@ export const DEMO_IDS: Record<DemoKind, string> = { therian: 'u-ther', 'no-theri
 export interface Store {
   db: DB
   me: User | null
-  login: (email: string, pass: string, recordar?: boolean) => string | null
-  loginId: (id: string) => void
-  registrar: (u: User) => void
+  /** `true` con `VITE_USE_SUPABASE=true`: la cuenta y las alertas viven en Supabase. */
+  modoRemoto: boolean
+  /** Mientras se recupera la sesión de Supabase al abrir la app. */
+  cargandoSesion: boolean
+  /** Último error exacto de Supabase (lectura de alertas, sesión, pasos del registro). */
+  errorRemoto: string | null
+  /** Devuelven el texto del error (o aviso) a mostrar, o `null` si todo salió bien. */
+  login: (email: string, pass: string, recordar?: boolean) => Promise<string | null>
+  loginId: (id: string) => Promise<string | null>
+  registrar: (u: User) => Promise<string | null>
+  publicarAlerta: (d: DatosAlerta) => Promise<Resultado<string>>
+  cambiarEstadoAlerta: (id: string, estado: EstadoPerdido) => Promise<Resultado>
+  comentarAlerta: (id: string, texto: string) => Promise<Resultado>
+  crearEncuentroVirtual: (d: DatosVirtual) => Promise<Resultado<string>>
+  crearEncuentroPresencial: (d: DatosPresencial) => Promise<Resultado<string>>
+  alternarVirtual: (id: string) => Promise<Resultado>
+  responderRSVP: (id: string, r: Respuesta) => Promise<Resultado>
   logout: () => void
   updateMe: (patch: Partial<User>) => void
   alternarOscuro: () => void

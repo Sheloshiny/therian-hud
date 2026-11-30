@@ -105,13 +105,20 @@ Lo que antes hacía el front (y se podía saltear) ahora no se puede esquivar:
 
 ## 4. Conectar el front (tiempo real)
 
-> **Ojo con `CLAUDE.md`:** el proyecto prohíbe librerías nuevas. `@supabase/supabase-js` es una dependencia nueva, así que **necesita tu aprobación explícita**. No toqué el código de la app.
+El front ya trae el cliente (`src/supabaseClient.ts`) y, **detrás de un flag**, la primera conexión real: **cuentas (`supabase.auth`) y alertas de perdidos**. El resto (chat, encuentros, Descubrir, notificaciones) sigue local hasta que se conecte de a una.
 
-```ts
-// src/supabaseClient.ts (variables en .env.local; ver .env.example)
-import { createClient } from '@supabase/supabase-js'
-export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY)
-```
+1. Copiá `.env.example` a `.env.local` y poné `VITE_USE_SUPABASE=true`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y `VITE_DEMO_PASSWORD`. Reiniciá `npm run dev`.
+2. En Supabase: *Authentication → Providers → Email*. Para probar rápido, apagá **Confirm email** (si no, el registro avisa «Confirmá tu correo» y no inicia sesión). La clave mínima de Supabase es **6** (el registro lo exige en este modo).
+3. Creá las 4 cuentas de prueba (§5) con la misma `VITE_DEMO_PASSWORD`.
+
+**Qué hace en modo Supabase**
+- **Registro / login / logout / restaurar sesión** → `supabase.auth` (`signUp` con los datos que lee el trigger `handle_new_user`; después guarda alcance, gustos, exclusiones y therians en sus tablas).
+- **Accesos rápidos y social simulado** → entran con las cuentas reales de §5 (si no existen, se ve el error exacto de Supabase).
+- **Alertas**: `Inicio` lee `alertas_perdidos` + `alerta_comentarios`; publicar, cambiar estado y comentar van por `publicar_alerta`, `cambiar_estado_alerta` y `comentar_alerta`; tiempo real por Realtime.
+- **Sin fallback silencioso:** cada error se escribe en la consola (`[Supabase] …` con `message`, `code`, `details`, `hint`) y se muestra con el texto exacto en la pantalla (formulario de alerta, comentarios, `Inicio` y pantalla de ingreso).
+- **Híbrido por ahora:** Patita, edición de perfil, chat, encuentros y notificaciones siguen en `localStorage`, y «Contactar» abre un chat **local**. Son las próximas conexiones.
+
+Si falta configurar el entorno, `obtenerSupabase()` (en `src/supabaseClient.ts`) lanza un error claro y se muestra en la pantalla de ingreso.
 
 **Escribir = RPC.** Devuelven la misma forma que `Resultado<T>`:
 

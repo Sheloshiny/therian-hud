@@ -1,0 +1,229 @@
+# Therian Hub · Backend en Supabase
+
+Base de datos relacional (PostgreSQL) con **tiempo real** para chat, encuentros, alertas de perdidos y notificaciones.
+
+```
+supabase/
+├── migrations/
+│   ├── 20261130000001_esquema.sql           ← tablas, tipos, índices
+│   ├── 20261130000002_funciones_triggers.sql ← reglas de negocio, filtro anti-insultos, notificaciones, RPC
+│   └── 20261130000003_rls_realtime.sql      ← seguridad por fila, vistas, publicación Realtime
+├── seed.sql                                  ← catálogos + los 14 perfiles mock + contenido de ejemplo
+└── README.md
+```
+
+> ⚠️ **Sin probar contra un Postgres real.** Lo escribí sin acceso a una base para ejecutarlo. Corré las migraciones primero en un proyecto de prueba (o en una *branch*) antes de usarlo con datos reales. Abajo hay un smoke test.
+
+---
+
+## 1. Cómo subirlo
+
+**Opción A · Supabase CLI (recomendada)**
+
+```bash
+npm i -g supabase            # o: npx supabase ...
+supabase login
+supabase link --project-ref <tu-project-ref>
+supabase db push             # aplica las 3 migraciones en orden
+psql "<connection-string>" -f supabase/seed.sql   # o pegá seed.sql en el SQL Editor
+```
+
+En local: `supabase start` y después `supabase db reset` (aplica migraciones + `seed.sql` solo).
+
+**Opción B · Dashboard**: SQL Editor → pegá y ejecutá **en este orden** los archivos `…0001`, `…0002`, `…0003` y por último `seed.sql`.
+
+---
+
+## 2. Modelo de datos
+
+```mermaid
+erDiagram
+  AUTH_USERS ||--|| PROFILES : "1 cuenta = 1 perfil"
+  PROFILES ||--|| PERFILES_PRIVADOS : "birth_date, patita"
+  PROFILES ||--o{ THERIANS : "varios por cuenta"
+  THERIANS }o--o{ ESPECIES : therian_especies
+  PROFILES }o--o{ ESPECIES : "perfil_especies (gusta/excluye)"
+  PERFILES_DESCUBRIR }o--o{ ESPECIES : perfil_descubrir_especies
+  PROFILES ||--o{ DESCUBRIR_ACCIONES : "aceptó/descartó"
+
+  PROFILES ||--o{ VIRTUALES : crea
+  VIRTUALES }o--o{ ACTIVIDADES : virtual_actividades
+  VIRTUALES ||--o{ VIRTUAL_MIEMBROS : "se unen"
+  PROFILES ||--o{ PRESENCIALES : crea
+  PRESENCIALES ||--o{ PRESENCIAL_RSVP : "asistiré / tal vez / no puedo"
+  PROFILES ||--o{ ALERTAS_PERDIDOS : publica
+  ALERTAS_PERDIDOS ||--o{ ALERTA_COMENTARIOS : comentarios
+
+  SALAS ||--o{ SALA_MIEMBROS : miembros
+  SALAS ||--o{ MENSAJES : mensajes
+  MENSAJES }o--o| PRESENCIALES : "tarjeta en el chat"
+
+  PROFILES ||--o{ NOTIFICACIONES : "audiencia usuario/todos/admins"
+  NOTIFICACIONES ||--o{ NOTIFICACIONES_LEIDAS : leída
+  PROFILES ||--o{ REPORTES : reporta
+  PROFILES ||--o{ AUDITORIA : "insultos detectados"
+```
+
+Cómo se tradujo el `DB` del front (`src/data.ts`):
+
+| Front (`DB`) | Base de datos |
+|---|---|
+| `users[]` (+ `pass`, `email`) | `auth.users` (Supabase Auth) + `profiles` + `perfiles_privados` |
+| `User.therians[]`, `gustanEspecies[]`, `excluidas[]` | `therians` + `therian_especies`, `perfil_especies` |
+| `PERFILES` (14 mock) | `perfiles_descubrir` (+ `usuario_id` para perfiles reales a futuro) |
+| `vistos` | `descubrir_acciones` |
+| `salas[]` + `miembros[]` + `mensajes[]` | `salas`, `sala_miembros`, `mensajes` |
+| `virtuales[]`, `presenciales[]`, `perdidos[]` | `virtuales`, `presenciales`, `alertas_perdidos` (+ tablas hijas) |
+| `rsvp{}` / `comentarios[]` | `presencial_rsvp` / `alerta_comentarios` |
+| `notificaciones[]` (`leidaPor[]`) | `notificaciones` + `notificaciones_leidas` |
+| `palabrasProhibidas`, `auditoria`, `reportes` | tablas homónimas |
+| `oscuro` | preferencia local del dispositivo (no va a la base) |
+
+Decisiones de privacidad: la **fecha de nacimiento** y el **Modo Patita** están en `perfiles_privados` (solo las lee su dueño). La edad se publica calculada en la vista `v_perfiles`. La edad **siempre sale de `birth_date`**, como `calcularEdad` en el front.
+
+---
+
+## 3. Reglas que ahora se hacen cumplir en la base
+
+Lo que antes hacía el front (y se podía saltear) ahora no se puede esquivar:
+
+| Regla | Dónde |
+|---|---|
+| Modo Patita solo `≥ 18`; aísla contenido privado | `activar_patita()` + RLS (`patita_activa()`) |
+| No-Therian no ve ni crea encuentros/salas; su chat 1 a 1 sigue libre (REQ-06) | RLS + RPC |
+| Filtro anti-insultos en chat, comentarios y publicaciones; asigna `Therianfóbico` | `_moderar()` dentro de cada RPC |
+| Solo `admin` edita el diccionario y quita `Therianfóbico` | `actualizar_diccionario()`, `quitar_etiqueta_therianfobico()` |
+| Un usuario no puede darse `rol = admin` ni quitarse `fobico` | permisos por columna (no hay `UPDATE` sobre esas columnas) |
+| Capacidad y especies de salas/encuentros | `alternar_sala()`, `alternar_virtual()` |
+| «Nuevo encuentro disponible», match, mensaje, RSVP, comentario, contacto, moderación | triggers + `_notificar()` |
+
+> Los mensajes **no se insertan directo**: el cliente llama a `enviar_mensaje()`. Si el texto es ofensivo, la función devuelve `{ok:false}` *y* deja persistido el cartel + auditoría (por eso no usa excepciones).
+
+---
+
+## 4. Conectar el front (tiempo real)
+
+> **Ojo con `CLAUDE.md`:** el proyecto prohíbe librerías nuevas. `@supabase/supabase-js` es una dependencia nueva, así que **necesita tu aprobación explícita**. No toqué el código de la app.
+
+```ts
+// src/lib/supabase.ts
+import { createClient } from '@supabase/supabase-js'
+export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY)
+```
+
+**Escribir = RPC.** Devuelven la misma forma que `Resultado<T>`:
+
+```ts
+const { data } = await supabase.rpc('enviar_mensaje', { p_sala: salaId, p_texto: texto })
+// data → { ok: true, valor: '<uuid>' }  |  { ok: false, motivo: '…' }
+```
+
+**Leer = tablas/vistas + suscripción.** Hay que estar logueado: Realtime usa tu JWT y aplica RLS, así que solo te llegan filas que podés ver.
+
+```ts
+// Chat en vivo de una sala
+supabase.channel(`sala:${salaId}`)
+  .on('postgres_changes',
+      { event: 'INSERT', schema: 'public', table: 'mensajes', filter: `sala_id=eq.${salaId}` },
+      (p) => agregarMensaje(p.new))
+  .subscribe()
+
+// Inicio: encuentros y alertas nuevas, cambios de estado, RSVP y comentarios
+supabase.channel('feed')
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'virtuales' },          refrescarFeed)
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'presenciales' },       refrescarFeed)
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'alertas_perdidos' },   refrescarFeed)
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'presencial_rsvp' },    refrescarRSVP)
+  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'alerta_comentarios' }, refrescarComentarios)
+  .subscribe()
+
+// Campana: llega una fila nueva en `notificaciones` → releer la vista con la bandera `leida`
+supabase.channel('campana')
+  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notificaciones' }, recargarCampana)
+  .subscribe()
+// const { data } = await supabase.from('v_notificaciones').select('*').order('created_at', { ascending: false }).limit(80)
+```
+
+Tablas publicadas en Realtime: `mensajes, salas, sala_miembros, virtuales, virtual_miembros, presenciales, presencial_rsvp, alertas_perdidos, alerta_comentarios, notificaciones, profiles` (esta última para ver el cartel `Therianfóbico` apenas se asigna o se quita).
+
+### `IServicioComunidad` → RPC
+
+| Método del front | RPC |
+|---|---|
+| `crearEncuentroVirtual` / `crearEncuentroPresencial` | `crear_encuentro_virtual` / `crear_encuentro_presencial` |
+| `alternarVirtual` / `responderRSVP` | `alternar_virtual` / `responder_rsvp` |
+| `publicarAlerta` / `cambiarEstadoAlerta` | `publicar_alerta` / `cambiar_estado_alerta` |
+| `comentarAlerta` / `contactarAlerta` | `comentar_alerta` / `contactar_alerta` |
+| `crearSala` / `alternarSala` / `enviarMensaje` | `crear_sala` / `alternar_sala` / `enviar_mensaje` |
+| `hacerMatch` / `descartarPerfil` | `hacer_match` / `descartar_perfil` |
+| `activarPatita` | `activar_patita` |
+| `quitarEtiquetaTherianfobico` / `actualizarDiccionario` | `quitar_etiqueta_therianfobico` / `actualizar_diccionario` |
+| `reportarProblema` / `marcarNotificacionesLeidas` | `reportar_problema` / `marcar_notificaciones_leidas` |
+| `permisos(u)` | no hace falta RPC: salen de `v_perfiles` (`es_therian`, `edad`, `rol`) + `perfiles_privados.patita` |
+
+Registro con el formulario de 2 pasos:
+
+```ts
+await supabase.auth.signUp({
+  email, password,
+  options: { data: { nombre, birth_date: '2001-05-14', es_therian: true, novedades: false, acepto_terminos: true, ciudad: 'Rosario' } },
+})
+// El trigger handle_new_user crea profiles + perfiles_privados y rechaza menores de 13.
+```
+
+---
+
+## 5. Cuentas de prueba (los 4 accesos rápidos)
+
+Los usuarios viven en Supabase Auth, así que no se pueden sembrar con SQL común. Creá estas cuentas desde **Authentication → Users → Add user** (con *Auto Confirm*) o con `signUp`, usando `user_metadata` como arriba:
+
+| Email | nombre | es_therian | birth_date (ejemplo) |
+|---|---|---|---|
+| `luna@therianhub.app` | Luna | true | 2002-01-01 |
+| `mateo@therianhub.app` | Mateo | false | 1997-01-01 |
+| `tomi@therianhub.app` | Tomi | true | 2011-01-01 *(menor de 18)* |
+| `admin@therianhub.app` | Administrador | true | 1996-01-01 |
+
+Después, una sola vez, el rol de admin (solo se puede asignar con acceso de servicio):
+
+```sql
+update public.profiles set rol = 'admin'
+where id = (select id from auth.users where email = 'admin@therianhub.app');
+```
+
+---
+
+## 6. Smoke test (SQL Editor, después de crear las cuentas)
+
+```sql
+-- Catálogos y mock
+select count(*) from public.especies;            -- 16
+select count(*) from public.perfiles_descubrir;  -- 14
+
+-- Filtro anti-insultos (debe devolver 'pelotudo')
+select public._palabra_ofensiva('Sos un PELOTUDO, che');
+
+-- Normalización (debe devolver 'anda a cagar ya')
+select public.normalizar_texto('¡Andá a cagar, ya!');
+```
+
+Para probar RPC como un usuario real, hacelo desde el front (o con `supabase-js` logueado): desde el SQL Editor `auth.uid()` es `null` y las RPC responden «Tenés que iniciar sesión».
+
+---
+
+## 7. Limitaciones y cosas a decidir
+
+- **Respuestas automáticas del chat 1 a 1** (`simularRespuesta` en `ServicioChat`): no están en el backend. Los matches con los 14 perfiles mock reciben solo el saludo inicial. Si querés que "contesten", va en una Edge Function o se mantiene en el cliente.
+- **Nombre de un chat 1 a 1:** `salas.nombre` guarda el rótulo desde el punto de vista de quien lo abrió. Cuando un 1 a 1 tiene dos personas reales, el front debería mostrar el nombre **de la otra** (join `sala_miembros → profiles`).
+- **Miembros de los encuentros de ejemplo:** los virtuales sembrados quedan sin miembros (los nombres del mock no son cuentas reales).
+- **Login social:** Google, X y Facebook se configuran en *Authentication → Providers*. Verificá si **Bluesky** está disponible como proveedor nativo en tu proyecto; si no, necesita un flujo propio. Las cuentas OAuth llegan **sin `birth_date`**: se las trata como menores de 18 (sin Modo Patita) hasta que completen su fecha de nacimiento.
+- **Cambiar la fecha de nacimiento** no se permite desde el cliente (evita desbloquear el +18 editándola). Debería pasar por soporte/admin.
+- **Cambio de contraseña / de cuenta** → `supabase.auth.updateUser` / `signOut` + `signIn`. «Recordarme» → persistencia de sesión del cliente.
+- **Eventos `DELETE` de Realtime no se filtran por RLS:** llegan solo identificadores/claves. Por eso no hay datos sensibles en las claves primarias.
+- **Retención de notificaciones:** el front guardaba las últimas 80. En la base crecen sin límite; con `pg_cron`:
+  ```sql
+  select cron.schedule('limpiar-notificaciones', '0 4 * * *',
+    $$ delete from public.notificaciones where created_at < now() - interval '60 days' $$);
+  ```
+- **Escala de Realtime:** la política de `notificaciones` evalúa funciones por suscriptor. Está bien para un grupo piloto; si crece, conviene notificaciones por usuario (`audiencia = 'usuario'`) en vez de difusión.
+- **Sin clave de servicio en el front:** usá solo la `anon key`. La `service_role` nunca va en el cliente.

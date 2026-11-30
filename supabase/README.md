@@ -9,7 +9,8 @@ supabase/
 │   ├── 20261130000002_funciones_triggers.sql ← reglas de negocio, filtro anti-insultos, notificaciones, RPC
 │   ├── 20261130000003_rls_realtime.sql      ← seguridad por fila, vistas, publicación Realtime
 │   ├── 20261130000004_hardening.sql         ← catálogos, funciones internas privadas, completar fecha, correcciones de auditoría
-│   └── 20261130000005_descubrir_reiniciar.sql ← RPC reiniciar_descubrir() («Limpiar filtros» en Descubrir; aún sin probar en Postgres)
+│   ├── 20261130000005_descubrir_reiniciar.sql ← RPC reiniciar_descubrir() («Limpiar filtros» en Descubrir; aún sin probar en Postgres)
+│   └── 20261130000006_storage_media.sql     ← bucket público `media` + políticas por carpeta de usuario (sin probar)
 ├── seed.sql                                  ← catálogos + los 14 perfiles mock + contenido de ejemplo
 └── README.md
 ```

@@ -2,6 +2,7 @@ import { AdaptadorFiltroPersistente } from './adapters/AdaptadorFiltroPersistent
 import { AdaptadorMapaOSM } from './adapters/AdaptadorMapaOSM'
 import type { IMediaUploadAdapter } from './adapters/IMediaUploadAdapter'
 import { LocalCanvasMediaAdapter } from './adapters/LocalCanvasMediaAdapter'
+import { SupabaseStorageMediaAdapter } from './adapters/SupabaseStorageMediaAdapter'
 import { OAuthProviderAdapter, type IOAuthProviderAdapter } from './adapters/OAuthProviderAdapter'
 import { MotorEventosComunidad, SuscriptorAuditoriaAdmin, SuscriptorBadgeTherianfobico, SuscriptorNotificaciones } from './events/MotorEventosComunidad'
 import { LocalStorageGateway } from './persistence/LocalStorageGateway'
@@ -78,7 +79,7 @@ export class EnsambladorApp {
       : new ServicioDescubrirLocal(comunidad, (uid) => repo.mutar((d) => ({ ...d, vistos: { ...d.vistos, [uid]: [] } })))
     const auth = modoSupabase ? new ServicioAuthSupabase() : null
 
-    return { gateway, repo, comunidad, alertas, encuentros, salas, notificaciones, soporte, descubrir, auth, mapa: new AdaptadorMapaOSM(), media: new LocalCanvasMediaAdapter(), oauth: new OAuthProviderAdapter('u-ther') }
+    return { gateway, repo, comunidad, alertas, encuentros, salas, notificaciones, soporte, descubrir, auth, mapa: new AdaptadorMapaOSM(), media: modoSupabase ? new SupabaseStorageMediaAdapter() : new LocalCanvasMediaAdapter(), oauth: new OAuthProviderAdapter('u-ther') }
   }
 }
 

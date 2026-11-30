@@ -7,9 +7,14 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "smoke:supabase": "node scripts/smoke-supabase.mjs",
+    "demo:preparar": "node scripts/preparar-cuentas-demo.mjs",
+    "demo:pendientes": "bash scripts/armar-pendientes.sh",
+    "smoke:limpiar": "node scripts/limpiar-smoke.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "@tailwindcss/vite": "^4.3.5",
     "lucide-react": "^1.82.0",
     "react": "^19.3.1",

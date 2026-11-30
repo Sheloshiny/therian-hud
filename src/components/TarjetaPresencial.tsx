@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CalendarDays, Map, MapPin } from 'lucide-react'
 import type { Presencial, Respuesta } from '../data'
 import { Aviso, Btn, Chip } from '../ui'
-import { comunidad, useMe } from '../store'
+import { useMe, useStore } from '../store'
 import { MapaOSM } from './MapaOSM'
 import { Tiempo } from './Tiempo'
 
@@ -14,13 +14,14 @@ const OPCIONES: { r: Respuesta; label: string }[] = [
 
 export function TarjetaPresencial({ p, mapaInicial = false }: { p: Presencial; mapaInicial?: boolean }) {
   const me = useMe()
+  const { responderRSVP } = useStore()
   const [mapa, setMapa] = useState(mapaInicial)
   const [error, setError] = useState('')
   const miResp = p.rsvp[me.id]?.resp
   const cuenta = (r: Respuesta) => Object.values(p.rsvp).filter((x) => x.resp === r).length
 
-  const responder = (r: Respuesta) => {
-    const res = comunidad.responderRSVP(me, p.id, r)
+  const responder = async (r: Respuesta) => {
+    const res = await responderRSVP(p.id, r)
     setError(res.ok ? '' : res.motivo)
   }
 

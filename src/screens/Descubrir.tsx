@@ -3,13 +3,13 @@ import { Check, Heart, IdCard, Lock, MessageCircle, X } from 'lucide-react'
 import { Avatar, Btn, Chip, Fobico, Modal, Vacio } from '../ui'
 import { COLORES, PERFILES, distanciaKm, type Perfil } from '../data'
 import { aplicarFiltros, filtrosDescubrir } from '../domain/discover/EstrategiasFiltrado'
-import { comunidad, servicios, useMe, useStore } from '../store'
+import { useMe, useStore } from '../store'
 import { TarjetaTherian } from '../components/TarjetaTherian'
 
 const UMBRAL = 90
 
 export function Descubrir({ irAlChat }: { irAlChat: (salaId: string) => void }) {
-  const { db, updateMe } = useStore()
+  const { db, updateMe, hacerMatch, descartarPerfil, reiniciarDescubrir, perfilesRemotos } = useStore()
   const me = useMe()
   const [match, setMatch] = useState<{ perfil: Perfil; salaId: string } | null>(null)
   const [dx, setDx] = useState(0)
@@ -20,7 +20,7 @@ export function Descubrir({ irAlChat }: { irAlChat: (salaId: string) => void }) 
 
   const privado = me.patita && me.edad >= 18
   const vistos = db.vistos[me.id] ?? []
-  const visibles = aplicarFiltros(PERFILES, filtrosDescubrir(me), { me, privado, vistos })
+  const visibles = aplicarFiltros(perfilesRemotos ?? PERFILES, filtrosDescubrir(me), { me, privado, vistos })
     .sort((a, b) => Number(b.especies.some((e) => me.gustanEspecies.includes(e))) - Number(a.especies.some((e) => me.gustanEspecies.includes(e))))
   const actual = visibles[0]
 
@@ -30,10 +30,9 @@ export function Descubrir({ irAlChat }: { irAlChat: (salaId: string) => void }) 
     setSaliendo(dir)
     window.setTimeout(() => {
       if (dir === 1) {
-        const r = comunidad.hacerMatch(me, actual.id)
-        if (r.ok) setMatch({ perfil: actual, salaId: r.valor })
+        void hacerMatch(actual.id).then((r) => { if (r.ok) setMatch({ perfil: actual, salaId: r.valor }) })
       } else {
-        comunidad.descartarPerfil(me, actual.id)
+        void descartarPerfil(actual.id)
       }
       setSaliendo(0)
       setDx(0)
@@ -66,7 +65,7 @@ export function Descubrir({ irAlChat }: { irAlChat: (salaId: string) => void }) 
 
   const limpiar = () => {
     updateMe({ alcance: 'global', excluidas: [] })
-    servicios.repo.mutar((d) => ({ ...d, vistos: { ...d.vistos, [me.id]: [] } }))
+    void reiniciarDescubrir()
   }
 
   if (match)

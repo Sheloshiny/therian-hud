@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Lock, Plus, Rss } from 'lucide-react'
-import { Btn, Segmentado, Vacio } from '../ui'
+import { Aviso, Btn, Segmentado, Vacio } from '../ui'
 import type { Publicacion } from '../data'
 import { aplicarFiltros, FiltroVisibilidadFeed } from '../domain/discover/EstrategiasFiltrado'
 import { useMe, useStore } from '../store'
@@ -19,7 +19,7 @@ const FILTROS: { id: Filtro; label: string }[] = [
 /** Feed de encuentros nuevos y alertas de therians perdidos (sin posts genéricos). */
 export function Inicio({ irAlChat }: { irAlChat: (salaId: string) => void }) {
   const me = useMe()
-  const { db } = useStore()
+  const { db, errorRemoto, modoRemoto } = useStore()
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const [crear, setCrear] = useState(false)
   const privado = me.patita && me.edad >= 18
@@ -34,6 +34,8 @@ export function Inicio({ irAlChat }: { irAlChat: (salaId: string) => void }) {
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-3 p-4">
+      {modoRemoto && <p className="text-center text-xs font-semibold text-ink-muted">Modo Supabase: las alertas se leen y guardan en la base</p>}
+      {errorRemoto && <Aviso>{errorRemoto}</Aviso>}
       {privado && (
         <p className="flex items-center gap-2 rounded-xl bg-brand/15 px-3 py-2 text-sm font-semibold text-ink"><Lock size={16} aria-hidden /> Modo Patita +18: solo ves contenido privado.</p>
       )}

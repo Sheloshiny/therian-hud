@@ -3,7 +3,7 @@ import { Ban, BookOpenCheck, Camera, IdCard, LifeBuoy, Music, PawPrint, Pencil, 
 import { Aviso, Avatar, Btn, Campo, Chip, Fobico, Modal, SelectorAlcance, SelectorEspecies, inputCls } from '../ui'
 import { COLORES, type Therian } from '../data'
 import { ErrorPerfil, PerfilTherianBuilder } from '../domain/profiles/PerfilTherianBuilder'
-import { comunidad, useMe, useStore } from '../store'
+import { useMe, useStore } from '../store'
 import { SubidaImagen } from '../components/SubidaImagen'
 import { TarjetaTherian } from '../components/TarjetaTherian'
 import { Tiempo } from '../components/Tiempo'
@@ -329,15 +329,14 @@ function Preferencias() {
 
 // ───────────── Administración: Therian-Fóbico y diccionario persistente ─────────────
 function Admin() {
-  const me = useMe()
-  const { db } = useStore()
+  const { db, fobicosRemotos, actualizarDiccionario, quitarEtiquetaTherianfobico } = useStore()
   const [nueva, setNueva] = useState('')
   const [error, setError] = useState('')
-  const marcados = db.users.filter((u) => u.fobico)
+  const marcados = fobicosRemotos ?? db.users.filter((u) => u.fobico)
   const reportes = db.reportes
 
-  const guardar = (palabras: string[]) => {
-    const r = comunidad.actualizarDiccionario(me, palabras)
+  const guardar = async (palabras: string[]) => {
+    const r = await actualizarDiccionario(palabras)
     setError(r.ok ? '' : r.motivo)
   }
   const agregar = (e: FormEvent) => {
@@ -369,14 +368,14 @@ function Admin() {
             {marcados.map((u) => (
               <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-field p-3">
                 <span className="flex items-center gap-2 font-bold text-ink">{u.nombre} <Fobico /></span>
-                <Btn variante="peligro" onClick={() => comunidad.quitarEtiquetaTherianfobico(me, u.id)}>Quitar etiqueta Therianfóbico</Btn>
+                <Btn variante="peligro" onClick={() => void quitarEtiquetaTherianfobico(u.id)}>Quitar etiqueta Therianfóbico</Btn>
               </li>
             ))}
           </ul>
         )}
       </Seccion>
       <Seccion icono={<BookOpenCheck size={16} aria-hidden />} titulo="Diccionario de palabras prohibidas">
-        <p className="mb-3 text-sm text-ink-muted">Se guarda en este dispositivo y aplica al chat y a los comentarios de Perdidos.</p>
+        <p className="mb-3 text-sm text-ink-muted">Se guarda de forma persistente y aplica al chat y a los comentarios de Perdidos.</p>
         <form onSubmit={agregar} className="mb-3 flex gap-2">
           <input className={inputCls} value={nueva} onChange={(e) => setNueva(e.target.value)} placeholder="Palabra o frase a prohibir" aria-label="Nueva palabra prohibida" />
           <Btn type="submit" aria-label="Agregar palabra"><Plus size={18} aria-hidden /></Btn>

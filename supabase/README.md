@@ -8,7 +8,8 @@ supabase/
 │   ├── 20261130000001_esquema.sql           ← tablas, tipos, índices
 │   ├── 20261130000002_funciones_triggers.sql ← reglas de negocio, filtro anti-insultos, notificaciones, RPC
 │   ├── 20261130000003_rls_realtime.sql      ← seguridad por fila, vistas, publicación Realtime
-│   └── 20261130000004_hardening.sql         ← catálogos, funciones internas privadas, completar fecha, correcciones de auditoría
+│   ├── 20261130000004_hardening.sql         ← catálogos, funciones internas privadas, completar fecha, correcciones de auditoría
+│   └── 20261130000005_descubrir_reiniciar.sql ← RPC reiniciar_descubrir() («Limpiar filtros» en Descubrir; aún sin probar en Postgres)
 ├── seed.sql                                  ← catálogos + los 14 perfiles mock + contenido de ejemplo
 └── README.md
 ```
@@ -26,7 +27,7 @@ supabase/
 npm i -g supabase            # o: npx supabase ...
 supabase login
 supabase link --project-ref <tu-project-ref>
-supabase db push             # aplica las 4 migraciones en orden
+supabase db push             # aplica las migraciones en orden
 psql "<connection-string>" -f supabase/seed.sql   # o pegá seed.sql en el SQL Editor
 ```
 

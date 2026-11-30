@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { CategoriaReporte, DB, EstadoPerdido, Respuesta, User } from './data'
+import type { CategoriaReporte, DB, EstadoPerdido, Perfil, Respuesta, User } from './data'
 import { servicios } from './domain/container'
 import { PerfilTherianBuilder } from './domain/profiles/PerfilTherianBuilder'
 import type { DatosAlerta, DatosPresencial, DatosSala, DatosVirtual, Resultado } from './domain/tipos'
@@ -39,6 +39,11 @@ export interface Store {
   actualizarDiccionario: (palabras: string[]) => Promise<Resultado>
   quitarEtiquetaTherianfobico: (objetivoId: string) => Promise<Resultado>
   activarPatita: (activo: boolean) => Promise<Resultado>
+  /** Perfiles de Descubrir leídos de la base (modo Supabase); `null` en local (se usan los mock). */
+  perfilesRemotos: Perfil[] | null
+  descartarPerfil: (perfilId: string) => Promise<Resultado>
+  reiniciarDescubrir: () => Promise<Resultado>
+  cambiarClave: (actual: string, nueva: string) => Promise<Resultado>
   logout: () => void
   updateMe: (patch: Partial<User>) => void
   alternarOscuro: () => void

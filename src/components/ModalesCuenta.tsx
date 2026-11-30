@@ -10,18 +10,21 @@ import { CampoFlotante } from './CampoFlotante'
 /** Cambio de contraseña: clave actual, nueva y confirmación; actualiza la cuenta activa. */
 export function CambioClave({ onClose }: { onClose: () => void }) {
   const me = useMe()
-  const { updateMe } = useStore()
+  const { cambiarClave, modoRemoto } = useStore()
+  const [error, setError] = useState('')
   const [v, setV] = useState({ actual: '', nueva: '', confirmar: '' })
   const [intento, setIntento] = useState(0)
   const [hecho, setHecho] = useState(false)
-  const e = validarCambioClave(me.pass, v.actual, v.nueva, v.confirmar)
+  const e = validarCambioClave(modoRemoto ? v.actual : me.pass, v.actual, v.nueva, v.confirmar)
   const set = (k: keyof typeof v) => (x: string) => setV({ ...v, [k]: x })
-  const enviar = (ev: FormEvent) => {
+  const enviar = async (ev: FormEvent) => {
     ev.preventDefault()
     setIntento((i) => i + 1)
+    setError('')
     if (e.actual || e.nueva || e.confirmar) return
-    updateMe({ pass: v.nueva })
-    setHecho(true)
+    const r = await cambiarClave(v.actual, v.nueva)
+    if (r.ok) setHecho(true)
+    else setError(r.motivo)
   }
   return (
     <Modal titulo="Cambio de contraseña" onClose={onClose} ancho="max-w-sm">
@@ -40,6 +43,7 @@ export function CambioClave({ onClose }: { onClose: () => void }) {
             <CampoFlotante label="Clave nueva" tipo="password" valor={v.nueva} onChange={set('nueva')} autoComplete="new-password" error={e.nueva} valido={!e.nueva} forzar={intento > 0} sacudir={intento} />
             <CampoFlotante label="Confirmar clave nueva" tipo="password" valor={v.confirmar} onChange={set('confirmar')} autoComplete="new-password" error={e.confirmar} valido={!e.confirmar} forzar={intento > 0} sacudir={intento} />
           </div>
+          {error && <Aviso>{error}</Aviso>}
           <div className="mt-3 grid grid-cols-2 gap-2">
             <Btn variante="secundario" type="button" onClick={onClose}>Cancelar</Btn>
             <BotonCTA type="submit">Guardar</BotonCTA>

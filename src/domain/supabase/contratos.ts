@@ -1,4 +1,4 @@
-import type { AlertaTherianPerdido, CategoriaReporte, Notificacion, Presencial, RegistroAuditoria, ReporteProblema, Respuesta, Sala, User, Virtual } from '../../data'
+import type { AlertaTherianPerdido, CategoriaReporte, Notificacion, Perfil, Presencial, RegistroAuditoria, ReporteProblema, Respuesta, Sala, User, Virtual } from '../../data'
 import type { DatosAlerta, DatosPresencial, DatosSala, DatosVirtual, Resultado } from '../tipos'
 
 export interface ResultadoRegistro {
@@ -15,6 +15,10 @@ export interface IServicioAuth {
   registrar(u: User): Promise<Resultado<ResultadoRegistro>>
   cerrarSesion(): Promise<Resultado>
   refrescarUsuario(id: string, email: string): Promise<Resultado<User>>
+  /** Guarda en la base los campos cambiados del perfil (`actual` ya trae el patch aplicado). */
+  guardarPerfil(actual: User, patch: Partial<User>): Promise<Resultado>
+  /** Verifica la clave actual y la reemplaza. */
+  cambiarClave(email: string, actual: string, nueva: string): Promise<Resultado>
   /** Avisa cuando la sesión de Supabase se cierra o vence. Devuelve la baja de la suscripción. */
   alCerrarSesion(cb: () => void): () => void
 }
@@ -79,4 +83,14 @@ export interface IServicioSoporte {
   quitarEtiquetaTherianfobico(admin: User, objetivoId: string): Promise<Resultado>
   activarPatita(u: User, activo: boolean): Promise<Resultado>
   suscribirAdmin(alCambiar: () => void): () => void
+}
+
+/** Mazo de Descubrir. Local (`PERFILES` + `db.vistos`) o remoto (`perfiles_descubrir` + `descubrir_acciones`). */
+export interface IServicioDescubrir {
+  /** `null` en modo local (la pantalla usa los perfiles mock y `db.vistos`). */
+  listar(): Promise<Resultado<{ perfiles: Perfil[]; vistos: string[] } | null>>
+  descartar(u: User, perfilId: string): Promise<Resultado>
+  /** Vuelve a mostrar los perfiles ya vistos. */
+  reiniciar(u: User): Promise<Resultado>
+  suscribir(alCambiar: () => void): () => void
 }

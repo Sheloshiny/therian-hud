@@ -11,14 +11,16 @@ import { ProxySeguridadComunidad } from './security/ProxySeguridadComunidad'
 import { ServicioAlertasLocal } from './services/ServicioAlertasLocal'
 import { ServicioEncuentrosLocal } from './services/ServicioEncuentrosLocal'
 import { ServicioNotificacionesLocal, ServicioSoporteLocal } from './services/ServicioSoporteLocal'
+import { ServicioDescubrirLocal } from './services/ServicioDescubrirLocal'
 import { ServicioChatLocal } from './services/ServicioChatLocal'
 import { ServicioChat } from './services/ServicioChat'
 import { ServicioComunidad } from './services/ServicioComunidad'
 import { ServicioModeracion } from './services/ServicioModeracion'
 import { ServicioPublicaciones } from './services/ServicioPublicaciones'
-import type { IServicioAlertas, IServicioAuth, IServicioChat, IServicioEncuentros, IServicioNotificaciones, IServicioSoporte } from './supabase/contratos'
+import type { IServicioAlertas, IServicioAuth, IServicioChat, IServicioDescubrir, IServicioEncuentros, IServicioNotificaciones, IServicioSoporte } from './supabase/contratos'
 import { ServicioAlertasSupabase } from './supabase/ServicioAlertasSupabase'
 import { ServicioNotificacionesSupabase, ServicioSoporteSupabase } from './supabase/ServicioSoporteSupabase'
+import { ServicioDescubrirSupabase } from './supabase/ServicioDescubrirSupabase'
 import { ServicioChatSupabase } from './supabase/ServicioChatSupabase'
 import { ServicioEncuentrosSupabase } from './supabase/ServicioEncuentrosSupabase'
 import { ServicioAuthSupabase } from './supabase/ServicioAuthSupabase'
@@ -39,6 +41,8 @@ export interface ContenedorServicios {
   notificaciones: IServicioNotificaciones
   /** Moderación, reportes, diccionario y Modo Patita: remotos (RPC) o locales. */
   soporte: IServicioSoporte
+  /** Mazo de Descubrir: remoto (`perfiles_descubrir`) o local (perfiles mock). */
+  descubrir: IServicioDescubrir
   /** Autenticación real; `null` en modo local. */
   auth: IServicioAuth | null
   mapa: IServicioMapa
@@ -69,9 +73,12 @@ export class EnsambladorApp {
     const salas = modoSupabase ? new ServicioChatSupabase() : new ServicioChatLocal(comunidad)
     const notificaciones = modoSupabase ? new ServicioNotificacionesSupabase() : new ServicioNotificacionesLocal(comunidad)
     const soporte = modoSupabase ? new ServicioSoporteSupabase() : new ServicioSoporteLocal(comunidad)
+    const descubrir = modoSupabase
+      ? new ServicioDescubrirSupabase()
+      : new ServicioDescubrirLocal(comunidad, (uid) => repo.mutar((d) => ({ ...d, vistos: { ...d.vistos, [uid]: [] } })))
     const auth = modoSupabase ? new ServicioAuthSupabase() : null
 
-    return { gateway, repo, comunidad, alertas, encuentros, salas, notificaciones, soporte, auth, mapa: new AdaptadorMapaOSM(), media: new LocalCanvasMediaAdapter(), oauth: new OAuthProviderAdapter('u-ther') }
+    return { gateway, repo, comunidad, alertas, encuentros, salas, notificaciones, soporte, descubrir, auth, mapa: new AdaptadorMapaOSM(), media: new LocalCanvasMediaAdapter(), oauth: new OAuthProviderAdapter('u-ther') }
   }
 }
 

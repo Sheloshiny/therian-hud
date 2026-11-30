@@ -118,7 +118,8 @@ El front ya trae el cliente (`src/supabaseClient.ts`) y, **detrás de un flag**,
 - **Accesos rápidos y social simulado** → entran con las cuentas reales de §5 (si no existen, se ve el error exacto de Supabase).
 - **Alertas**: `Inicio` lee `alertas_perdidos` + `alerta_comentarios`; publicar, cambiar estado y comentar van por `publicar_alerta`, `cambiar_estado_alerta` y `comentar_alerta`; tiempo real por Realtime.
 - **Sin fallback silencioso:** cada error se escribe en la consola (`[Supabase] …` con `message`, `code`, `details`, `hint`) y se muestra con el texto exacto en la pantalla (formulario de alerta, comentarios, `Inicio` y pantalla de ingreso).
-- **Híbrido por ahora:** Patita, edición de perfil, chat, encuentros y notificaciones siguen en `localStorage`, y «Contactar» abre un chat **local**. Son las próximas conexiones.
+- **Todo conectado:** alertas, encuentros y RSVP, salas y chat (incl. match y «Contactar»), notificaciones, moderación y reportes, Modo Patita, Descubrir, edición de perfil y fotos (Storage). Con `VITE_USE_SUPABASE=false` todo sigue funcionando en local.
+- **Verificación:** `npm run smoke:supabase` (ver §5b).
 
 Si falta configurar el entorno, `obtenerSupabase()` (en `src/supabaseClient.ts`) lanza un error claro y se muestra en la pantalla de ingreso.
 
@@ -204,6 +205,17 @@ Después, una sola vez, el rol de admin (solo se puede asignar con acceso de ser
 update public.profiles set rol = 'admin'
 where id = (select id from auth.users where email = 'admin@therianhub.app');
 ```
+
+> Si las cuentas ya existen pero sin `user_metadata` (Luna sin `es_therian`, sin fecha de nacimiento, sin rol admin), corré **`supabase/cuentas_demo.sql`** en el SQL Editor: deja las 4 cuentas como las espera la app. Es re-ejecutable.
+
+### 5b. Smoke test de punta a punta
+
+```bash
+npm run smoke:supabase
+```
+
+Lee `.env.local`, entra con las 4 cuentas y ejecuta las **mismas** consultas y RPC que la app (alertas, encuentros, salas, chat, notificaciones, moderación, Descubrir, perfil y Storage), incluidas las reglas de seguridad (No-Therian, menores, solo Administrador, RLS, carpeta propia en Storage). Crea datos `[smoke]` y los borra al terminar. Devuelve código 1 si hay fallas; los *avisos* (Realtime, migraciones 5 y 6, diccionario vacío) no lo hacen fallar. Necesita las migraciones 1–6, `seed.sql` y las cuentas de §5.
+
 
 ---
 

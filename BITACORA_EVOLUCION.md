@@ -21,7 +21,9 @@
 | 30/11 | `8aa2949`, `1d8a85a` | Fix de chat 1 a 1, migración 7 y merge de `rama-de-prueba/supabase` |
 | 30/11 | `ab40c7a`, `8b2fbe5` | Google OAuth, Netlify y merge de `feat/transiciones-glassprismatic` |
 | 30/11 | `190a814`, `5f488fc` | Accesos rápidos robustos en móvil/Netlify y deploy |
-| 01/12 | *(sin commit)* | Alineación con la cátedra: 6 patrones activos (se suma `MediaUploadLogDecorator`; Proxy → `ControlAccesoLocal`, Strategy → funciones puras, Builder → helper + `validarUsuario`) |
+| 01/12 | `9f6d0f9` | Alineación con la cátedra: 6 patrones activos (se suma `MediaUploadLogDecorator`; Proxy → `ControlAccesoLocal`, Strategy → funciones puras, Builder → helper + `validarUsuario`) |
+| 01/12 | `30e1bef` | README con logo, diagramas y URL de producción; ficha con 29 tablas |
+| 01/12 | *(commit de sincronización documental)* | Datos al día: 6 patrones activos, 29 tablas y último commit de cierre |
 
 ---
 

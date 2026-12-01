@@ -1,7 +1,7 @@
 # Ficha técnica — Therian Hub Lite
 
 > Ficha técnica 2 de 2: inventario completo del proyecto en la raíz de `therianhub-lite`. La historia y los prompts están en `BITACORA_EVOLUCION.md`.
-> Estado: rama `main`, 27 commits, última entrega `5f488fc` (30/11/2026).
+> Estado: rama `main`, 26 commits, última entrega de código `9f6d0f9` (01/12/2026: 6 patrones activos); documentación al día con el commit de sincronización documental posterior a `30e1bef` (README, diagramas y logo).
 
 ---
 

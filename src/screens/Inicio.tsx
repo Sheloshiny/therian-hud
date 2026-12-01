@@ -3,6 +3,7 @@ import { Lock, Plus, Rss } from 'lucide-react'
 import { Aviso, Btn, Segmentado, Vacio } from '../ui'
 import type { Publicacion } from '../data'
 import { aplicarFiltros, FiltroVisibilidadFeed } from '../domain/discover/EstrategiasFiltrado'
+import { esPatitaActiva } from '../domain/profiles/modoPatita'
 import { useMe, useStore } from '../store'
 import { CrearAlerta } from '../components/CrearAlerta'
 import { TarjetaPerdido } from '../components/TarjetaPerdido'
@@ -22,7 +23,7 @@ export function Inicio({ irAlChat }: { irAlChat: (salaId: string) => void }) {
   const { db, errorRemoto, modoRemoto } = useStore()
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const [crear, setCrear] = useState(false)
-  const privado = me.patita && me.edad >= 18
+  const privado = esPatitaActiva(me)
 
   const items = useMemo(() => {
     const todos: Publicacion[] = [...db.virtuales, ...db.presenciales, ...db.perdidos]

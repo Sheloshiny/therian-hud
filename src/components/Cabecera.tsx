@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeftRight, ChevronDown, KeyRound, LifeBuoy, LogOut, MoreVertical, Moon, PawPrint, ShieldCheck, Sun, UserRound } from 'lucide-react'
 import { Aviso, Btn, Modal } from '../ui'
+import { esPatitaActiva } from '../domain/profiles/modoPatita'
 import { useMe, useStore } from '../store'
 import { TEXTO_PATITA, useAlternarPatita } from '../patita'
 import { CambioClave, CambioCuenta, ReportarProblema } from './ModalesCuenta'
@@ -12,7 +13,7 @@ const CIRCULO = 'grid size-11 place-items-center rounded-full border border-edge
 export function PatitaSwitch() {
   const me = useMe()
   const { error, alternar, limpiar } = useAlternarPatita()
-  const activo = me.patita && me.edad >= 18
+  const activo = esPatitaActiva(me)
   return (
     <>
       <button onClick={alternar} aria-pressed={activo} aria-label="Modo Patita +18" title={TEXTO_PATITA}

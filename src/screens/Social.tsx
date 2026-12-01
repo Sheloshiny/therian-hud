@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarPlus, Lock, LogOut, MessageSquare, Send, ShieldAlert
 import { Aviso, Btn, Campo, Chip, Fobico, Modal, Segmentado, Vacio, inputCls } from '../ui'
 import { CIUDADES, PALABRA_SUGERIDA, type Sala } from '../data'
 import { aplicarFiltros, FiltroModoPatita } from '../domain/discover/EstrategiasFiltrado'
+import { esPatitaActiva } from '../domain/profiles/modoPatita'
 import { comunidad, useMe, useStore } from '../store'
 import { CrearSalaGrupo, type TipoCreacion } from '../components/CrearSalaGrupo'
 import { Tiempo } from '../components/Tiempo'
@@ -50,7 +51,7 @@ function BloqueoEncuentros() {
 
 function useVisibles<T extends { privado: boolean; ts: number }>(items: T[]): T[] {
   const me = useMe()
-  return aplicarFiltros<T>(items, [new FiltroModoPatita()], { me, privado: me.patita && me.edad >= 18, vistos: [] }).sort((a, b) => b.ts - a.ts)
+  return aplicarFiltros<T>(items, [new FiltroModoPatita()], { me, privado: esPatitaActiva(me), vistos: [] }).sort((a, b) => b.ts - a.ts)
 }
 
 // ───────────── Virtuales ─────────────
@@ -119,7 +120,7 @@ function Chat({ salaInicial, onChatAbierto, abrirCrear, inicialGrupo }: { salaIn
   const [abierta, setAbierta] = useState<string | null>(salaInicial)
   // La lista parte en la pestaña del chat que se abre desde afuera (match o «Contactar»)
   const [lista, setLista] = useState<'1a1' | 'grupo'>(() => db.salas.find((x) => x.id === salaInicial)?.tipo ?? (inicialGrupo ? 'grupo' : '1a1'))
-  const privadoActivo = me.patita && me.edad >= 18
+  const privadoActivo = esPatitaActiva(me)
   // Las salas compartidas respetan el aislamiento del Modo Patita; las personales (1 a 1 y de la cuenta) no.
   const aislada = (s: Sala) => !!s.compartida && !!s.privado !== privadoActivo
   const salas = db.salas.filter((s) => (s.compartida ? !!s.miembros?.includes(me.id) : s.owner === me.id) && !aislada(s))

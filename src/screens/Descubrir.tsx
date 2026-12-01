@@ -3,6 +3,7 @@ import { Check, Heart, IdCard, Lock, MessageCircle, X } from 'lucide-react'
 import { Avatar, Btn, Chip, Fobico, Modal, Vacio } from '../ui'
 import { COLORES, PERFILES, distanciaKm, type Perfil } from '../data'
 import { aplicarFiltros, filtrosDescubrir } from '../domain/discover/EstrategiasFiltrado'
+import { esPatitaActiva } from '../domain/profiles/modoPatita'
 import { useMe, useStore } from '../store'
 import { TarjetaTherian } from '../components/TarjetaTherian'
 
@@ -18,7 +19,7 @@ export function Descubrir({ irAlChat }: { irAlChat: (salaId: string) => void }) 
   const [miTarjeta, setMiTarjeta] = useState(false)
   const inicio = useRef<number | null>(null)
 
-  const privado = me.patita && me.edad >= 18
+  const privado = esPatitaActiva(me)
   const vistos = db.vistos[me.id] ?? []
   const visibles = aplicarFiltros(perfilesRemotos ?? PERFILES, filtrosDescubrir(me), { me, privado, vistos })
     .sort((a, b) => Number(b.especies.some((e) => me.gustanEspecies.includes(e))) - Number(a.especies.some((e) => me.gustanEspecies.includes(e))))

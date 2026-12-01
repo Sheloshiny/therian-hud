@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { Perfil, User } from './data'
 import { servicios } from './domain/container'
+import { CLAVE_DB } from './domain/persistence/RepositorioDB'
+import { esPatitaActiva } from './domain/profiles/modoPatita'
 import { fallo, ok, type Resultado } from './domain/tipos'
 import { modoSupabase } from './supabaseClient'
 import { DEMO_EMAILS, DEMO_IDS, StoreContext, type DemoKind, type Store } from './store'
@@ -29,7 +31,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const me = useMemo(() => db.users.find((u) => u.id === sesion) ?? null, [db.users, sesion])
 
   // Tema: Claro (:root), Oscuro (dark) para todos, Patita +18 (fetish) aislado.
-  const patitaActiva = !!me && me.patita && me.edad >= 18
+  const patitaActiva = !!me && esPatitaActiva(me)
   useEffect(() => {
     const el = document.documentElement
     if (patitaActiva) el.dataset.theme = 'fetish'
@@ -256,7 +258,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     alternarOscuro: () => repo.mutar((d) => ({ ...d, oscuro: !d.oscuro })),
     reiniciar: () => {
-      localStorage.clear()
+      // Solo las claves de la app, siempre a través del gateway (no se tocan claves ajenas del mismo origen).
+      gateway.borrar(CLAVE_DB)
+      gateway.borrar(CLAVE_SESION)
       location.reload()
     },
   }

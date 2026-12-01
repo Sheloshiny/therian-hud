@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Ban, BookOpenCheck, Camera, IdCard, LifeBuoy, Music, PawPrint, Pencil, Plus, Shirt, ShieldCheck, SlidersHorizontal, Users, X, MapPin } from 'lucide-react'
 import { Aviso, Avatar, Btn, Campo, Chip, Fobico, Modal, SelectorAlcance, SelectorEspecies, inputCls } from '../ui'
 import { COLORES, type Therian } from '../data'
+import { esPatitaActiva } from '../domain/profiles/modoPatita'
 import { ErrorPerfil, PerfilTherianBuilder } from '../domain/profiles/PerfilTherianBuilder'
 import { useMe, useStore } from '../store'
 import { SubidaImagen } from '../components/SubidaImagen'
@@ -130,7 +131,7 @@ function Dato({ label, valor }: { label: string; valor: string }) {
 function InformacionVisible() {
   const me = useMe()
   const activo = me.therians.find((t) => t.id === me.activoId)
-  const privado = me.patita && me.edad >= 18
+  const privado = esPatitaActiva(me)
   return (
     <Seccion icono={<MapPin size={16} aria-hidden />} titulo="Información visible">
       <div className="grid grid-cols-2 gap-3">

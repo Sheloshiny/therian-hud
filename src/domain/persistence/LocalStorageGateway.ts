@@ -1,8 +1,9 @@
 import type { IGatewayPersistencia } from '../tipos'
 
 /**
- * Singleton: único punto de lectura/escritura persistente.
- * Hoy es `localStorage`; mañana puede cambiarse por PostgreSQL/Supabase sin tocar la UI.
+ * Singleton: único punto de acceso a `localStorage` (lectura, escritura y borrado con manejo de errores).
+ * Persiste la caché local de la app y, en modo Local, la sesión. NO es el puente a Supabase: en modo Supabase
+ * los datos remotos entran por los puertos `IServicio*` (ver `supabase/contratos.ts`), no por este gateway.
  */
 export class LocalStorageGateway implements IGatewayPersistencia {
   private static instancia: LocalStorageGateway | null = null

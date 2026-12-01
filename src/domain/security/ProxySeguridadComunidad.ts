@@ -1,5 +1,6 @@
 import type { CategoriaReporte, Respuesta, User } from '../../data'
 import { calcularEdad } from '../profiles/edad'
+import { puedeActivarPatita } from '../profiles/modoPatita'
 import { fallo, type DatosAlerta, type DatosPresencial, type DatosSala, type DatosVirtual, type IRepositorioDB, type IServicioComunidad, type Permisos, type Resultado } from '../tipos'
 
 const SOLO_THERIANS = 'Los encuentros virtuales y de manada son solo para therians.'
@@ -7,7 +8,9 @@ const SOLO_THERIANS_SALAS = 'Las salas y encuentros de manada son exclusivos par
 const SOLO_ADMIN = 'Esta acción es exclusiva del rol Administrador.'
 
 /**
- * Proxy: aplica las barreras duras antes de llegar al servicio real.
+ * Proxy de protección: control de acceso de capa de aplicación (fail-fast y modo local).
+ * La seguridad real en producción (modo Supabase) la imponen RLS y las RPC de PostgreSQL.
+ * Aplica las barreras duras antes de llegar al servicio real.
  * - REQ-06: bloquea encuentros therian (y salas de manada) a No-Therian; el chat 1 a 1 queda libre.
  * - REQ-11: bloquea el modo Patita a menores de 18.
  * - REQ-09 / #2: solo ADMIN quita «Therianfóbico» o edita el diccionario.
@@ -30,7 +33,7 @@ export class ProxySeguridadComunidad implements IServicioComunidad {
 
   permisos(u: User): Permisos {
     const x = this.fresco(u)
-    return { encuentros: x.esTherian, chatGrupal: x.esTherian, patita: x.edad >= 18, admin: x.rol === 'admin' }
+    return { encuentros: x.esTherian, chatGrupal: x.esTherian, patita: puedeActivarPatita(x), admin: x.rol === 'admin' }
   }
 
   crearEncuentroVirtual(u: User, d: DatosVirtual): Resultado<string> {
@@ -66,7 +69,7 @@ export class ProxySeguridadComunidad implements IServicioComunidad {
   }
   activarPatita(u: User, activo: boolean): Resultado {
     const x = this.fresco(u)
-    if (activo && x.edad < 18) return fallo('Bloqueado: tenés que ser mayor de 18 años para usar el modo Patita.')
+    if (activo && !puedeActivarPatita(x)) return fallo('Bloqueado: tenés que ser mayor de 18 años para usar el modo Patita.')
     return this.real.activarPatita(x, activo)
   }
   quitarEtiquetaTherianfobico(admin: User, id: string): Resultado {

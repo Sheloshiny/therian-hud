@@ -1,4 +1,5 @@
 import type { AlertaTherianPerdido, Presencial, PublicacionEncuentro, Sala, User, Virtual } from '../../data'
+import { esPatitaActiva } from '../profiles/modoPatita'
 import type { DatosAlerta, DatosComunes, DatosPresencial, DatosSala, DatosVirtual, IFiltroLenguaje, ResultadoFiltro } from '../tipos'
 
 export type DatosEncuentro =
@@ -81,7 +82,7 @@ export class CreadorSala extends CreadorPublicacion<Sala, DatosSala> {
 export class CreadorAlertaPerdido extends CreadorPublicacion<AlertaTherianPerdido, DatosAlerta> {
   protected crearPublicacion(d: DatosAlerta, autor: User): AlertaTherianPerdido {
     return {
-      ...base(autor, autor.patita && autor.edad >= 18), tipo: 'perdido', nombre: d.nombre.trim(), descripcion: d.descripcion.trim(),
+      ...base(autor, esPatitaActiva(autor)), tipo: 'perdido', nombre: d.nombre.trim(), descripcion: d.descripcion.trim(),
       zona: d.zona.trim(), recompensa: d.recompensa.trim(), estado: d.estado, reportaRol: d.reportaRol, comentarios: [],
     }
   }

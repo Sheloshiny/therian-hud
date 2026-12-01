@@ -3,6 +3,7 @@ import { Check, Lock, MessageSquare, Video, MapPin } from 'lucide-react'
 import { ACTIVIDADES, CIUDADES } from '../data'
 import type { DatosComunes } from '../domain/tipos'
 import { Aviso, Btn, Campo, Chip, Modal, SelectorEspecies, inputCls } from '../ui'
+import { puedeActivarPatita } from '../domain/profiles/modoPatita'
 import { comunidad, useMe, useStore } from '../store'
 
 export type TipoCreacion = 'sala' | 'virtual' | 'presencial'
@@ -28,7 +29,7 @@ export function CrearSalaGrupo({ tipoInicial, onClose, onCreada }: { tipoInicial
   const [error, setError] = useState('')
   const set = (k: keyof typeof f) => (v: string) => { setF({ ...f, [k]: v }); setError('') }
 
-  const mayor = me.edad >= 18
+  const mayor = puedeActivarPatita(me)
   const privada = mayor && (me.patita || privadaOpt)
 
   const enviar = async (e: FormEvent) => {

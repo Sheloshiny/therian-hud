@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Lock, Plus, Rss } from 'lucide-react'
 import { Aviso, Btn, Segmentado, Vacio } from '../ui'
 import type { Publicacion } from '../data'
-import { aplicarFiltros, FiltroVisibilidadFeed } from '../domain/discover/EstrategiasFiltrado'
+import { esVisibleEnFeed } from '../domain/discover/EstrategiasFiltrado'
 import { esPatitaActiva } from '../domain/profiles/modoPatita'
 import { useMe, useStore } from '../store'
 import { CrearAlerta } from '../components/CrearAlerta'
@@ -27,11 +27,11 @@ export function Inicio({ irAlChat }: { irAlChat: (salaId: string) => void }) {
 
   const items = useMemo(() => {
     const todos: Publicacion[] = [...db.virtuales, ...db.presenciales, ...db.perdidos]
-    const visibles = aplicarFiltros(todos, [new FiltroVisibilidadFeed()], { me, privado, vistos: [] })
+    const visibles = todos.filter((i) => esVisibleEnFeed(i, me))
     return visibles
       .filter((i) => filtro === 'todos' || (filtro === 'perdidos' ? i.tipo === 'perdido' : i.tipo !== 'perdido'))
       .sort((a, b) => b.ts - a.ts)
-  }, [db.virtuales, db.presenciales, db.perdidos, me, privado, filtro])
+  }, [db.virtuales, db.presenciales, db.perdidos, me, filtro])
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-3 p-4">

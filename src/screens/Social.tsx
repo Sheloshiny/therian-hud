@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, CalendarPlus, Lock, LogOut, MessageSquare, Send, ShieldAlert, User, Users } from 'lucide-react'
 import { Aviso, Btn, Campo, Chip, Fobico, Modal, Segmentado, Vacio, inputCls } from '../ui'
 import { CIUDADES, PALABRA_SUGERIDA, type Sala } from '../data'
-import { aplicarFiltros, FiltroModoPatita } from '../domain/discover/EstrategiasFiltrado'
+import { filtrarPorModoPatita } from '../domain/discover/EstrategiasFiltrado'
 import { esPatitaActiva } from '../domain/profiles/modoPatita'
 import { comunidad, useMe, useStore } from '../store'
 import { CrearSalaGrupo, type TipoCreacion } from '../components/CrearSalaGrupo'
@@ -51,7 +51,7 @@ function BloqueoEncuentros() {
 
 function useVisibles<T extends { privado: boolean; ts: number }>(items: T[]): T[] {
   const me = useMe()
-  return aplicarFiltros<T>(items, [new FiltroModoPatita()], { me, privado: esPatitaActiva(me), vistos: [] }).sort((a, b) => b.ts - a.ts)
+  return filtrarPorModoPatita(items, me).sort((a, b) => b.ts - a.ts)
 }
 
 // ───────────── Virtuales ─────────────

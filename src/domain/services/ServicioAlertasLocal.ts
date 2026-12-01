@@ -2,7 +2,7 @@ import type { AlertaTherianPerdido, User } from '../../data'
 import type { IServicioAlertas } from '../supabase/contratos'
 import { ok, type DatosAlerta, type IServicioComunidad, type Resultado } from '../tipos'
 
-/** Alertas en modo local: delega en el servicio de comunidad (con su Proxy de seguridad) y `localStorage`. */
+/** Alertas en modo local: delega en el servicio de comunidad (con su `ControlAccesoLocal`) y `localStorage`. */
 export class ServicioAlertasLocal implements IServicioAlertas {
   private readonly comunidad: IServicioComunidad
 

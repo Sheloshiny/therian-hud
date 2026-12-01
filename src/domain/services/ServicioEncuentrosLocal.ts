@@ -2,7 +2,7 @@ import type { Presencial, Respuesta, User, Virtual } from '../../data'
 import type { IServicioEncuentros } from '../supabase/contratos'
 import { ok, type DatosPresencial, type DatosVirtual, type IServicioComunidad, type Resultado } from '../tipos'
 
-/** Encuentros en modo local: delega en el servicio de comunidad (con su Proxy de seguridad) y `localStorage`. */
+/** Encuentros en modo local: delega en el servicio de comunidad (con su `ControlAccesoLocal`) y `localStorage`. */
 export class ServicioEncuentrosLocal implements IServicioEncuentros {
   private readonly comunidad: IServicioComunidad
 

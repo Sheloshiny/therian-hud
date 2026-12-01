@@ -40,7 +40,7 @@
 - **Web (`md+` fuera de `standalone`):** barra fija `h-16` cristalina (`<BrandLogo />` que vuelve arriba, **solo `Pilares` y `Preguntas`** que bajan con scroll suave a `#pilares` / `#preguntas` —PROHIBIDO abrir modales ahí—, el **único** toggle Claro/Oscuro, `Iniciar sesión` y píldora `Sumate a la manada`, que bajan a `#acceso` en la pestaña correspondiente). Nada se corta entre 768 y 1920 px. Después: portada Hero (`Tu fursona brilla en tu manada.`), tarjeta `#acceso`, sección `#pilares` (3 tarjetas) y `#preguntas` (acordeón integrado).
 - **Celular (`< md`) y PWA `standalone`:** se ocultan barra, Hero, `#pilares` y `#preguntas`; se entra directo a la tarjeta compacta `.surface-glass` en `min-h-[100dvh]`. Sin preferencia guardada, el tema arranca en **Claro**.
 - **Tarjeta `#acceso`:** selector píldora `Iniciar sesión` / `Registro`, inputs con **etiqueta flotante**, ojo en las claves, `Recordarme` funcional, CTA con shimmer, ripple y estado `Conectando...`. **Halo ambiental reactivo** (default/focus aguamarina, error coral, success esmeralda) y estados Error (borde rojo, pulso, `shake`, mensaje) y Success (borde verde + tilde que se dibuja), todo en CSS puro.
-- **Registro en 2 pasos:** 1) alias, email, clave, confirmar clave, **fecha de nacimiento** (`calcularEdad(birthDate)`, mínimo 13 años), "¿Sos therian?" Sí/No, `Términos y Condiciones` obligatorio y novedades opcional; 2) especies, vestuario, gustos, alcance y exclusiones, con CTA `Únete a la Manada`. La edad **se calcula siempre desde `birthDate`**; el `Proxy` la relee para habilitar o bloquear el Modo Patita +18.
+- **Registro en 2 pasos:** 1) alias, email, clave, confirmar clave, **fecha de nacimiento** (`calcularEdad(birthDate)`, mínimo 13 años), "¿Sos therian?" Sí/No, `Términos y Condiciones` obligatorio y novedades opcional; 2) especies, vestuario, gustos, alcance y exclusiones, con CTA `Únete a la Manada`. La edad **se calcula siempre desde `birthDate`**; `ControlAccesoLocal` (modo Local) y `activar_patita` (Supabase) la releen para habilitar o bloquear el Modo Patita +18.
 - **Acceso social (ambas pestañas):** 4 botones con logos SVG (**Google, X, Facebook, Bluesky**) detrás de `OAuthProviderAdapter` (`src/domain/adapters/`). Hoy es un flujo simulado que indica el proveedor y entra con la cuenta demo; para el backend real se reemplaza `autenticar`.
 - **Accesos rápidos de prueba (4 chips discretos):** `Therian (+18)`, `No-Therian (+18)`, `Therian menor de 18` y `Administrador`.
 
@@ -70,7 +70,7 @@ En **Celular (`< md`)**: header compacto (`<BrandLogo />` + Campana + Modo Oscur
      - **Chat (1 a 1 y Salas grupales):** **siempre habilitado el chat 1 a 1 para todos** (incluidos los No-Therian que hicieron match o tocaron "Contactar" en un Therian Perdido).
      - **Encuentros Virtuales:** amorosos o de manada con actividades (`Ladridos`, `Caminatas`, `Dormir`, `Comer`) (REQ-03).
      - **Encuentros Presenciales:** organización con **vista previa de Mapa (OpenStreetMap)** y confirmación **RSVP** (`Asistiré`, `Tal vez`, `No puedo` + contador) (REQ-04 + Top #3).
-   - **`+ Crear sala / grupo`:** un modal único para crear **Sala grupal (chat de manada)**, **Encuentro virtual** o **Encuentro presencial** (nombre, descripción, especies o abierta a todas, etiqueta/capacidad opcionales, fecha/hora/ciudad en presenciales, opción **Privada Modo Patita +18**). Pasa por el `Proxy` (a un No-Therian se le bloquea con aviso claro; su chat 1 a 1 sigue libre), se fabrica con `CreadorSala`/`CreadorEncuentro` (Factory) y notifica por `Observer`. Las salas compartidas se persisten, se pueden unir/salir y sus mensajes pasan por el filtro anti-insultos.
+   - **`+ Crear sala / grupo`:** un modal único para crear **Sala grupal (chat de manada)**, **Encuentro virtual** o **Encuentro presencial** (nombre, descripción, especies o abierta a todas, etiqueta/capacidad opcionales, fecha/hora/ciudad en presenciales, opción **Privada Modo Patita +18**). Pasa por `ControlAccesoLocal` en modo Local y por las RPC/RLS en Supabase (a un No-Therian se le bloquea con aviso claro; su chat 1 a 1 sigue libre), se fabrica con `CreadorSala`/`CreadorEncuentro` (Factory) y notifica por `Observer`. Las salas compartidas se persisten, se pueden unir/salir y sus mensajes pasan por el filtro anti-insultos.
    - **Corrección clave de REQ-06 (Bloqueo a No-Therian):** si el usuario es `No-Therian`, **NO se bloquea la sección `Social` entera ni el chat 1 a 1**. Se bloquean **únicamente** los encuentros virtuales y de manada entre therians (con aviso claro en esas sub-vistas).
 
 4. **`Perfil`:**
@@ -84,17 +84,16 @@ En **Celular (`< md`)**: header compacto (`<BrandLogo />` + Campana + Modo Oscur
 ## 4. Notificaciones, Moderación y Patrones Obligatorios
 
 - **Notificaciones (Campana en header — Top #1):** panel con badge de no leídas. Recibe `"Nuevo encuentro disponible"`, matches, mensajes, comentarios/contacto en Perdidos, RSVP y alertas de moderación. **PROHIBIDO agregar sonidos.**
-- **Filtro anti-insultos y diccionario persistente (REQ-09 + Top #2):** aplica por igual en **Chat** y en **comentarios de alertas de `Perdidos`**. Bloquea el mensaje ofensivo y asigna el cartel público rojo **`Therianfóbico`**. Solo el rol `Administrador` (vía Proxy) puede **editar las palabras prohibidas persistidas en `localStorage`** y **quitar la etiqueta `Therianfóbico`**.
+- **Filtro anti-insultos y diccionario persistente (REQ-09 + Top #2):** aplica por igual en **Chat** y en **comentarios de alertas de `Perdidos`**. Bloquea el mensaje ofensivo y asigna el cartel público rojo **`Therianfóbico`**. Solo el rol `Administrador` (vía `ControlAccesoLocal` en modo Local y RPC en Supabase) puede **editar las palabras prohibidas persistidas en `localStorage`** y **quitar la etiqueta `Therianfóbico`**.
 - **Modo Patita +18 (REQ-11):** interruptor con ícono de patita (`PawPrint`) y texto fiel al cliente; bloqueado para `< 18`; aísla completamente tarjetas, feed y encuentros privados.
-- **8 Patrones de Diseño (`src/domain/`):** mantener y sincronizar `docs/arquitectura-patrones.md` implementando de forma real:
+- **6 Patrones de Diseño activos (`src/domain/`):** los 5 de la cátedra + `Adapter` como único extra. Mantener y sincronizar `docs/arquitectura-patrones.md` implementando de forma real:
   1. `Singleton`: `LocalStorageGateway`
   2. `Factory Method`: `CreadorPublicacion` → `PublicacionEncuentro` (virtual/presencial con mapa y RSVP) y `AlertaTherianPerdido` (recompensa, comentarios, contactar).
-  3. `Builder`: `PerfilTherianBuilder` (multi-therian, multi-especie, exclusiones, alcance, validación +18).
-  4. `Observer`: `MotorEventosComunidad` → `SuscriptorNotificaciones` (emite `"Nuevo encuentro disponible"`, etc.), `SuscriptorBadgeTherianfobico` y `SuscriptorAuditoriaAdmin`.
-  5. `Dependency Injection`: `container.ts` (Ensamblador que inyecta interfaces por constructor en los servicios).
-  6. `Strategy`: `FiltroRegionalKm`, `FiltroGlobal`, `FiltroExclusionEspecies`, `FiltroModoPatita`, `FiltroVisibilidadFeed`.
-  7. `Adapter`: `AdaptadorFiltroPersistente` y `AdaptadorMapaOSM`.
-  8. `Proxy`: `ProxySeguridadComunidad` (permite chat 1 a 1 a No-Therian, bloquea solo encuentros therian a No-Therian, bloquea Patita a `< 18`, restringe diccionario y remoción de `Therianfóbico` a `ADMIN`).
+  3. `Observer`: `MotorEventosComunidad` → `SuscriptorNotificaciones` (emite `"Nuevo encuentro disponible"`, etc.), `SuscriptorBadgeTherianfobico` y `SuscriptorAuditoriaAdmin`.
+  4. `Dependency Injection`: `container.ts` (Ensamblador que inyecta interfaces por constructor en los servicios).
+  5. `Decorator`: `MediaUploadLogDecorator` envuelve a `LocalCanvasMediaAdapter` y `SupabaseStorageMediaAdapter` (`IMediaUploadAdapter`) con registro de tiempos y errores.
+  6. `Adapter`: `Servicio*Supabase`, `AdaptadorFiltroPersistente`, `AdaptadorMapaOSM`, adaptadores de media y `OAuthProviderAdapter`.
+- **Sin Proxy, Strategy ni Builder:** la seguridad (REQ-06, REQ-09, REQ-11) la imponen RLS y RPC de PostgreSQL. En el cliente quedan `ControlAccesoLocal` (guardia del modo demo/offline), funciones puras de filtrado (`filtrarDescubrir`, `esVisibleEnFeed`, `filtrarPorModoPatita`) y `validarUsuario` (helper `PerfilTherianBuilder`). No reintroducirlos como patrones.
 
 ---
 

@@ -1,0 +1,206 @@
+@startuml casos-de-uso
+title Therian Hub — Diagrama de Casos de Uso
+
+left to right direction
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 60
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #1B4332
+skinparam ArrowFontColor #1B4332
+skinparam ArrowFontSize 11
+skinparam ActorBorderColor #1B4332
+skinparam ActorBackgroundColor #D8F3DC
+skinparam ActorFontColor #1B4332
+skinparam UsecaseBorderColor #1B4332
+skinparam UsecaseBackgroundColor #F1FAF3
+skinparam UsecaseFontColor #1B4332
+skinparam RectangleBorderColor #1B4332
+skinparam RectangleBackgroundColor #FFFFFF
+skinparam RectangleFontColor #1B4332
+skinparam PackageBorderColor #52796F
+skinparam PackageBackgroundColor #FFFFFF
+skinparam PackageFontColor #1B4332
+skinparam NoteBorderColor #9B2226
+skinparam NoteBackgroundColor #FDF0F0
+skinparam NoteFontColor #9B2226
+
+' ===== Actores =====
+actor "Visitante" as VIS
+actor "Usuario No-Therian" as NOT
+actor "Usuario Therian" as THE
+actor "Usuario Therian (+18)" as T18
+actor "Administrador" as ADM
+actor "Supabase / Google OAuth" as SUP <<sistema externo>>
+
+' Herencia entre actores (cada rol hereda lo del anterior)
+THE --|> NOT
+T18 --|> THE
+ADM --|> NOT
+
+rectangle "Therian Hub" as SIS {
+
+  package "Acceso y Registro" as P1 {
+    usecase "Registrarse\n(2 pasos)" as UC_REG
+    usecase "Iniciar sesión" as UC_LOGIN
+    usecase "Acceso rápido de prueba" as UC_RAP
+    usecase "Acceder con Google" as UC_GOO
+    usecase "Completar cuenta\n(fecha de nacimiento)" as UC_COMP
+    usecase "Calcular edad desde\nfecha de nacimiento (mín. 13)" as UC_EDAD
+    usecase "Cambiar contraseña" as UC_CLAVE
+    usecase "Cambiar de cuenta" as UC_CTA
+    usecase "Cerrar sesión" as UC_OUT
+  }
+
+  package "Feed y Alertas de Perdidos (Inicio)" as P2 {
+    usecase "Ver feed de encuentros\ny alertas" as UC_FEED
+    usecase "Filtrar Todos / Encuentros\n/ Perdidos" as UC_FILT
+    usecase "Publicar alerta de perdido" as UC_PUB
+    usecase "Cambiar estado de alerta" as UC_EST
+    usecase "Comentar alerta" as UC_COM
+    usecase "Contactar a quien publicó" as UC_CONT
+  }
+
+  package "Descubrir y Perfil" as P3 {
+    usecase "Descubrir perfiles\n(deslizar tarjetas)" as UC_DESC
+    usecase "Aceptar (match)" as UC_MATCH
+    usecase "Descartar" as UC_DESCART
+    usecase "Aplicar filtros de alcance\ny exclusión de especies" as UC_FALC
+    usecase "Editar perfil y\nmúltiples therians" as UC_PERF
+    usecase "Editar Mi Tarjeta Descubrir" as UC_TARJ
+  }
+
+  package "Social y Encuentros" as P4 {
+    usecase "Chatear 1 a 1" as UC_CHAT
+    usecase "Enviar mensaje" as UC_MSG
+    usecase "Crear sala grupal" as UC_SALA
+    usecase "Unirse / salir de una sala" as UC_UNIR
+    usecase "Crear encuentro virtual" as UC_VIR
+    usecase "Crear encuentro presencial" as UC_PRE
+    usecase "Responder RSVP" as UC_RSVP
+    usecase "Ver mapa del encuentro\n(OpenStreetMap)" as UC_MAPA
+    usecase "Verificar que sea Therian" as UC_VTH
+    usecase "Ver notificaciones" as UC_NOT
+  }
+
+  package "Modo Patita +18" as P5 {
+    usecase "Activar Modo Patita" as UC_PAT
+    usecase "Validar mayoría de edad (+18)" as UC_V18
+    usecase "Ver contenido privado" as UC_PRIV
+    usecase "Crear contenido privado" as UC_CPRIV
+  }
+
+  package "Moderación y Admin" as P6 {
+    usecase "Aplicar filtro anti-insultos" as UC_ANTI
+    usecase "Asignar cartel Therianfóbico" as UC_FOB
+    usecase "Reportar un problema" as UC_REP
+    usecase "Editar diccionario de\npalabras prohibidas" as UC_DIC
+    usecase "Quitar cartel Therianfóbico" as UC_QUIT
+    usecase "Revisar reportes y auditoría" as UC_AUD
+    usecase "Borrar sala o reporte" as UC_BORR
+  }
+}
+
+' ===== Visitante =====
+VIS --> UC_REG
+VIS --> UC_LOGIN
+VIS --> UC_RAP
+VIS --> UC_GOO
+
+' ===== Usuario No-Therian (base de todos los roles registrados) =====
+NOT --> UC_FEED
+NOT --> UC_PUB
+NOT --> UC_COM
+NOT --> UC_CONT
+NOT --> UC_DESC
+NOT --> UC_PERF
+NOT --> UC_CHAT
+NOT --> UC_NOT
+NOT --> UC_REP
+NOT --> UC_CLAVE
+NOT --> UC_CTA
+NOT --> UC_OUT
+
+' ===== Usuario Therian =====
+THE --> UC_TARJ
+THE --> UC_SALA
+THE --> UC_UNIR
+THE --> UC_VIR
+THE --> UC_PRE
+THE --> UC_RSVP
+
+' ===== Usuario Therian (+18) =====
+T18 --> UC_PAT
+T18 --> UC_PRIV
+T18 --> UC_CPRIV
+
+' ===== Administrador =====
+ADM --> UC_DIC
+ADM --> UC_QUIT
+ADM --> UC_AUD
+ADM --> UC_BORR
+
+' ===== Sistema externo =====
+UC_LOGIN --> SUP
+UC_REG --> SUP
+UC_GOO --> SUP
+
+' ===== Acceso: include / extend =====
+UC_REG ..> UC_EDAD : <<include>>
+UC_COMP ..> UC_GOO : <<extend>>
+UC_COMP ..> UC_EDAD : <<include>>
+
+' ===== Feed =====
+UC_FEED ..> UC_FILT : <<include>>
+UC_EST ..> UC_FEED : <<extend>>
+UC_COM ..> UC_FEED : <<extend>>
+UC_CONT ..> UC_FEED : <<extend>>
+UC_PUB ..> UC_ANTI : <<include>>
+UC_COM ..> UC_ANTI : <<include>>
+
+' ===== Descubrir =====
+UC_DESC ..> UC_FALC : <<include>>
+UC_MATCH ..> UC_DESC : <<extend>>
+UC_DESCART ..> UC_DESC : <<extend>>
+UC_TARJ ..> UC_PERF : <<extend>>
+UC_MATCH ..> UC_CHAT : <<include>>
+UC_CONT ..> UC_CHAT : <<include>>
+
+' ===== Social =====
+UC_MSG ..> UC_CHAT : <<extend>>
+UC_MSG ..> UC_ANTI : <<include>>
+UC_SALA ..> UC_VTH : <<include>>
+UC_VIR ..> UC_VTH : <<include>>
+UC_PRE ..> UC_VTH : <<include>>
+UC_RSVP ..> UC_VTH : <<include>>
+UC_PRE ..> UC_MAPA : <<include>>
+UC_SALA ..> UC_ANTI : <<include>>
+UC_VIR ..> UC_ANTI : <<include>>
+UC_PRE ..> UC_ANTI : <<include>>
+UC_RSVP ..> UC_PRE : <<extend>>
+UC_UNIR ..> UC_SALA : <<extend>>
+
+' ===== Modo Patita =====
+UC_PAT ..> UC_V18 : <<include>>
+UC_CPRIV ..> UC_V18 : <<include>>
+UC_CPRIV ..> UC_SALA : <<extend>>
+UC_PRIV ..> UC_PAT : <<include>>
+
+' ===== Moderación =====
+UC_FOB ..> UC_ANTI : <<extend>>
+UC_QUIT ..> UC_FOB : <<extend>>
+
+note right of UC_ANTI
+  Aplica a chat, salas, encuentros,
+  alertas y comentarios de Perdidos.
+  Un insulto bloquea el envío.
+end note
+
+note bottom of UC_V18
+  La edad se calcula siempre desde
+  la fecha de nacimiento.
+end note
+
+@enduml

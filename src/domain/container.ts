@@ -2,13 +2,14 @@ import { AdaptadorFiltroPersistente } from './adapters/AdaptadorFiltroPersistent
 import { AdaptadorMapaOSM } from './adapters/AdaptadorMapaOSM'
 import type { IMediaUploadAdapter } from './adapters/IMediaUploadAdapter'
 import { LocalCanvasMediaAdapter } from './adapters/LocalCanvasMediaAdapter'
+import { MediaUploadLogDecorator } from './adapters/MediaUploadLogDecorator'
 import { SupabaseStorageMediaAdapter } from './adapters/SupabaseStorageMediaAdapter'
 import { OAuthProviderAdapter, type IOAuthProviderAdapter } from './adapters/OAuthProviderAdapter'
 import { MotorEventosComunidad, SuscriptorAuditoriaAdmin, SuscriptorBadgeTherianfobico, SuscriptorNotificaciones } from './events/MotorEventosComunidad'
 import { LocalStorageGateway } from './persistence/LocalStorageGateway'
 import { RepositorioDB } from './persistence/RepositorioDB'
 import { CreadorAlertaPerdido, CreadorEncuentro, CreadorSala } from './publications/CreadorPublicacion'
-import { ProxySeguridadComunidad } from './security/ProxySeguridadComunidad'
+import { ControlAccesoLocal } from './security/ControlAccesoLocal'
 import { ServicioAlertasLocal } from './services/ServicioAlertasLocal'
 import { ServicioEncuentrosLocal } from './services/ServicioEncuentrosLocal'
 import { ServicioNotificacionesLocal, ServicioSoporteLocal } from './services/ServicioSoporteLocal'
@@ -68,7 +69,7 @@ export class EnsambladorApp {
     const publicaciones = new ServicioPublicaciones(repo, motor, filtro, moderacion, chat, new CreadorEncuentro(), new CreadorAlertaPerdido())
     const real = new ServicioComunidad(repo, publicaciones, chat, moderacion)
 
-    const comunidad = new ProxySeguridadComunidad(real, repo)
+    const comunidad = new ControlAccesoLocal(real, repo)
     const alertas = modoSupabase ? new ServicioAlertasSupabase() : new ServicioAlertasLocal(comunidad)
     const encuentros = modoSupabase ? new ServicioEncuentrosSupabase() : new ServicioEncuentrosLocal(comunidad)
     const salas = modoSupabase ? new ServicioChatSupabase() : new ServicioChatLocal(comunidad)
@@ -78,8 +79,12 @@ export class EnsambladorApp {
       ? new ServicioDescubrirSupabase()
       : new ServicioDescubrirLocal(comunidad, (uid) => repo.mutar((d) => ({ ...d, vistos: { ...d.vistos, [uid]: [] } })))
     const auth = modoSupabase ? new ServicioAuthSupabase() : null
+    // Decorator: ambos adaptadores de subida quedan envueltos con registro de tiempos/errores.
+    const media: IMediaUploadAdapter = modoSupabase
+      ? new MediaUploadLogDecorator(new SupabaseStorageMediaAdapter(), 'SupabaseStorageMediaAdapter')
+      : new MediaUploadLogDecorator(new LocalCanvasMediaAdapter(), 'LocalCanvasMediaAdapter')
 
-    return { gateway, repo, comunidad, alertas, encuentros, salas, notificaciones, soporte, descubrir, auth, mapa: new AdaptadorMapaOSM(), media: modoSupabase ? new SupabaseStorageMediaAdapter() : new LocalCanvasMediaAdapter(), oauth: new OAuthProviderAdapter('u-ther') }
+    return { gateway, repo, comunidad, alertas, encuentros, salas, notificaciones, soporte, descubrir, auth, mapa: new AdaptadorMapaOSM(), media, oauth: new OAuthProviderAdapter('u-ther') }
   }
 }
 

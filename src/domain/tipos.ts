@@ -84,7 +84,7 @@ export interface DatosAlerta {
   estado: 'Perdido' | 'Avistado' | 'Encontrado'
 }
 
-/** Contrato que implementan el servicio real y su Proxy de seguridad. */
+/** Contrato que implementan el servicio real y `ControlAccesoLocal`. */
 export interface IServicioComunidad {
   permisos(u: User): Permisos
   crearEncuentroVirtual(u: User, d: DatosVirtual): Resultado<string>

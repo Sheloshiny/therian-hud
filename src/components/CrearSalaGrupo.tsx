@@ -14,7 +14,7 @@ const TIPOS: { id: TipoCreacion; label: string; Icono: typeof MessageSquare }[] 
   { id: 'presencial', label: 'Encuentro presencial', Icono: MapPin },
 ]
 
-/** Modal único para crear una sala de chat, un encuentro virtual o uno presencial (el Proxy decide los permisos). */
+/** Modal único para crear una sala de chat, un encuentro virtual o uno presencial (`ControlAccesoLocal` decide los permisos en modo Local). */
 export function CrearSalaGrupo({ tipoInicial, onClose, onCreada }: { tipoInicial: TipoCreacion; onClose: () => void; onCreada: (t: TipoCreacion) => void }) {
   const me = useMe()
   const { crearEncuentroVirtual, crearEncuentroPresencial, crearSala } = useStore()

@@ -1,5 +1,8 @@
 # Auditoría técnica de patrones y arquitectura — Therian Hub (`therianhub-lite`)
 
+> **Actualización 2026-12-01 — arquitectura vigente: 6 patrones.** Esta auditoría analiza el estado previo (8 patrones). Se resolvió con el siguiente criterio: quedan **Singleton, Dependency Injection, Observer, Factory Method, Decorator y Adapter** (5 de la cátedra + Adapter como único extra estructural). **Proxy, Strategy y Builder ya no se presentan como patrones** porque PostgreSQL absorbe sus responsabilidades: `ProxySeguridadComunidad` pasó a ser `ControlAccesoLocal` (guardia del modo demo; en producción rigen RLS/RPC), `EstrategiasFiltrado` son funciones puras (`filtrarDescubrir`, `esVisibleEnFeed`, `filtrarPorModoPatita`) y `PerfilTherianBuilder` es un helper con `validarUsuario`. Se sumó `MediaUploadLogDecorator` sobre `IMediaUploadAdapter`. Las secciones §2.3, §2.6, §2.8, §3.a, §3.c y el plan de §5 se conservan como **registro histórico del análisis**; la descripción vigente está en `docs/arquitectura-patrones.md`.
+
+
 - **Fecha:** 2026-12-01
 - **Alcance leído:** `docs/arquitectura-patrones.md`, `src/domain/**` (todos los archivos), `src/store.ts`, `src/StoreProvider.tsx`, `supabase/migrations/…0002_funciones_triggers.sql` (solo para contrastar reglas de negocio) y búsquedas dirigidas en `src/screens/` y `src/components/`.
 - **Alcance NO leído:** SQL de RLS completo, tests (no existen en el repo), CSS, `data.ts` salvo referencias.
@@ -12,7 +15,7 @@
 
 ### 1.1 Veredicto
 
-La arquitectura **es coherente y defendible en modo Local**: los 8 patrones existen con estructura reconocible, los servicios reciben dependencias por constructor y no hay ni una sola pantalla que llame a `supabaseClient`, `localStorage` o `fetch` (búsqueda negativa verificada en `src/screens/` y `src/components/`).
+La arquitectura **es coherente y defendible en modo Local**: los 8 patrones de ese momento existían con estructura reconocible, los servicios reciben dependencias por constructor y no hay ni una sola pantalla que llame a `supabaseClient`, `localStorage` o `fetch` (búsqueda negativa verificada en `src/screens/` y `src/components/`).
 
 El problema es otro: **la integración con Supabase no se hizo "dentro" de los patrones, sino al lado.** Se añadió una segunda arquitectura (puertos `IServicio*` + adaptadores `Servicio*Supabase` + triggers/RLS/RPC en PostgreSQL) que **reemplaza funcionalmente a cuatro de los ocho patrones** cuando `VITE_USE_SUPABASE=true` (que es el modo de producción en Netlify), pero **la documentación sigue describiendo solo la arquitectura local**. Hoy, en producción, la lógica que defendés como "Factory, Observer, Proxy" **no se ejecuta**: la ejecuta PostgreSQL.
 
@@ -23,7 +26,7 @@ Resumen brutal:
 - La verdadera joya arquitectónica del proyecto (los puertos `IServicio*` con doble implementación Local/Supabase = **Ports & Adapters / Repository**) **no figura en la documentación**.
 - Existe una fuga recurrente de reglas de negocio hacia la UI (regla "Patita efectiva" duplicada ≥ 10 veces).
 
-### 1.2 Tabla resumen de los 8 patrones
+### 1.2 Tabla resumen de los 8 patrones (estado previo a la alineación)
 
 | # | Patrón | Estado real | Modo Local | Modo Supabase (`VITE_USE_SUPABASE=true`) |
 |---|---|---|---|---|
@@ -416,9 +419,9 @@ Prioridades: **P0** = defensa del proyecto / afirmaciones falsas; **P1** = coher
 
 ### Qué decirle al jurado (resumen defendible)
 
-1. "Los 8 patrones están implementados y verificables; **en modo Local se ejecutan todos**."
-2. "Con Supabase, **la autoridad se trasladó a la base de datos**: Factory, Observer y Proxy tienen su equivalente en RPC, triggers y RLS. **Los patrones que siguen activos en cliente son DI, Builder, Strategy y Adapter**, y la clave de la migración fue la combinación **DI + Adapter** sobre puertos `IServicio*`."
-3. "El Proxy no se presenta como seguridad: es control de acceso de capa de aplicación; la seguridad la imponen RLS/RPC."
-4. "Los 3 extra se justifican así: Strategy (composición de reglas de visibilidad), Adapter (aislar Supabase/Storage/mapas — los `Servicio*Supabase` son la evidencia), Proxy (control de acceso transversal sin ensuciar el servicio)."
+1. "Los **6 patrones activos** (Singleton, DI, Observer, Factory Method, Decorator y Adapter) están implementados y verificables; **en modo Local se ejecutan todos**."
+2. "Con Supabase, **la autoridad se trasladó a la base de datos**: Factory Method y Observer tienen su equivalente en RPC, triggers y Realtime. **Los patrones que siguen activos en cliente son DI, Adapter y Decorator**, y la clave de la migración fue la combinación **DI + Adapter** sobre puertos `IServicio*`."
+3. "Proxy, Strategy y Builder se retiraron como patrones: la seguridad la imponen RLS/RPC, el aislamiento de lo privado lo hacen las políticas RLS y la validación vive en `CHECK`, `edad_de()` y `activar_patita`. En el cliente quedan `ControlAccesoLocal` (guardia del modo demo), funciones puras de filtrado de preferencias y `validarUsuario`."
+4. "El único extra es Adapter (aislar Supabase/Storage/mapas — los `Servicio*Supabase` son la evidencia); Decorator suma registro de tiempos y errores a la subida de imágenes sin tocar a los adaptadores."
 
 *Nota de límites de la auditoría:* no se ejecutó la app ni `npm run build`/`tsc`, no existen tests en el repo para verificar comportamiento, y las políticas RLS se contaron (50) pero no se auditaron una por una.

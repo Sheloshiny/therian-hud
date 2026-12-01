@@ -82,7 +82,7 @@ export interface DatosAdmin {
   fobicos: { id: string; nombre: string }[]
 }
 
-/** Moderación, soporte y Modo Patita. Local (Proxy de seguridad) o remoto (RPC de Supabase). */
+/** Moderación, soporte y Modo Patita. Local (`ControlAccesoLocal`) o remoto (RPC de Supabase). */
 export interface IServicioSoporte {
   /** Solo para Administrador; en local devuelve `null` (la UI lee `db`). */
   cargarAdmin(): Promise<Resultado<DatosAdmin | null>>

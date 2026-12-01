@@ -8,14 +8,15 @@ const SOLO_THERIANS_SALAS = 'Las salas y encuentros de manada son exclusivos par
 const SOLO_ADMIN = 'Esta acción es exclusiva del rol Administrador.'
 
 /**
- * Proxy de protección: control de acceso de capa de aplicación (fail-fast y modo local).
- * La seguridad real en producción (modo Supabase) la imponen RLS y las RPC de PostgreSQL.
- * Aplica las barreras duras antes de llegar al servicio real.
+ * Control de acceso local: guardia simple del modo demo/offline (no es un patrón Proxy).
+ * Envuelve al servicio real y valida las reglas de negocio antes de delegar, con mensajes claros y sin red.
+ * **En producción (modo Supabase) la seguridad la ejercen RLS y las RPC de PostgreSQL** (`es_therian`, `es_admin`,
+ * `patita_activa`); acá solo vive la copia local de esas reglas para el modo Local.
  * - REQ-06: bloquea encuentros therian (y salas de manada) a No-Therian; el chat 1 a 1 queda libre.
  * - REQ-11: bloquea el modo Patita a menores de 18.
  * - REQ-09 / #2: solo ADMIN quita «Therianfóbico» o edita el diccionario.
  */
-export class ProxySeguridadComunidad implements IServicioComunidad {
+export class ControlAccesoLocal implements IServicioComunidad {
   private readonly real: IServicioComunidad
   private readonly repo: IRepositorioDB
 

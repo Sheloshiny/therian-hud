@@ -15,7 +15,7 @@ export class ServicioNotificacionesLocal implements IServicioNotificaciones {
   suscribir(): () => void { return () => {} }
 }
 
-/** Moderación, soporte y Patita en modo local: delega en el servicio de comunidad (con su Proxy de seguridad). */
+/** Moderación, soporte y Patita en modo local: delega en el servicio de comunidad (con su `ControlAccesoLocal`). */
 export class ServicioSoporteLocal implements IServicioSoporte {
   private readonly comunidad: IServicioComunidad
 

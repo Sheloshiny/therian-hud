@@ -6,7 +6,28 @@ export class ErrorPerfil extends Error {}
 
 const nuevoId = () => Math.random().toString(36).slice(2, 9)
 
-/** Builder: arma y valida cuentas y therians (multi-therian, multi-especie, exclusiones, alcance, +18). */
+/**
+ * Validación de cuentas y therians (REQ-08, REQ-10, +18). Devuelve el mismo usuario si es válido o lanza `ErrorPerfil`.
+ * Es una validación de UX en el cliente: PostgreSQL revalida de forma autoritativa (CHECK de la tabla, `edad_de()` desde
+ * `birth_date`, `handle_new_user` y `activar_patita`).
+ */
+export function validarUsuario(u: User): User {
+  if (!u.nombre) throw new ErrorPerfil('Poné tu nombre.')
+  if (!Number.isInteger(u.edad) || u.edad < 13 || u.edad > 99) throw new ErrorPerfil('Ingresá una edad válida (13 a 99).')
+  if (u.patita && u.edad < 18) throw new ErrorPerfil('Tenés que ser mayor de 18 años para usar el modo Patita.')
+  if (u.esTherian && u.therians.length === 0) throw new ErrorPerfil('Elegí al menos una especie.')
+  for (const t of u.therians) {
+    if (!t.nombre) throw new ErrorPerfil('Cada therian necesita un nombre.')
+    if (!Number.isInteger(t.edad) || t.edad < 13 || t.edad > 99) throw new ErrorPerfil('Edad de therian inválida (13 a 99).')
+    if (t.especies.length === 0) throw new ErrorPerfil('Elegí al menos una especie.')
+  }
+  return u
+}
+
+/**
+ * Helper de construcción inmutable de `User` con interfaz fluida (no es un patrón Builder GoF: no hay Director ni
+ * productos intercambiables). Cada paso devuelve una cuenta nueva y `build()` delega en `validarUsuario`.
+ */
 export class PerfilTherianBuilder {
   private u: User
 
@@ -83,17 +104,8 @@ export class PerfilTherianBuilder {
     return { ...d, id: d.id ?? `t-${nuevoId()}`, nombre: formatearNombre(d.nombre) }
   }
 
+  /** Valida y devuelve la cuenta armada (lanza `ErrorPerfil` con un mensaje apto para la UI). */
   build(): User {
-    const u = this.u
-    if (!u.nombre) throw new ErrorPerfil('Poné tu nombre.')
-    if (!Number.isInteger(u.edad) || u.edad < 13 || u.edad > 99) throw new ErrorPerfil('Ingresá una edad válida (13 a 99).')
-    if (u.patita && u.edad < 18) throw new ErrorPerfil('Tenés que ser mayor de 18 años para usar el modo Patita.')
-    if (u.esTherian && u.therians.length === 0) throw new ErrorPerfil('Elegí al menos una especie.')
-    for (const t of u.therians) {
-      if (!t.nombre) throw new ErrorPerfil('Cada therian necesita un nombre.')
-      if (!Number.isInteger(t.edad) || t.edad < 13 || t.edad > 99) throw new ErrorPerfil('Edad de therian inválida (13 a 99).')
-      if (t.especies.length === 0) throw new ErrorPerfil('Elegí al menos una especie.')
-    }
-    return u
+    return validarUsuario(this.u)
   }
 }

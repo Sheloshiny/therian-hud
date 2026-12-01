@@ -1,0 +1,357 @@
+@startuml clases-patrones
+title Therian Hub — 6 patrones activos: DI, Adapter, Observer, Factory Method, Singleton y Decorator
+
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 60
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #1B4332
+skinparam ArrowFontColor #1B4332
+skinparam ArrowFontSize 11
+skinparam ClassBackgroundColor #F1FAF3
+skinparam ClassBorderColor #1B4332
+skinparam ClassFontColor #1B4332
+skinparam ClassAttributeFontColor #2D6A4F
+skinparam ClassStereotypeFontColor #9B2226
+skinparam InterfaceBackgroundColor #D8F3DC
+skinparam InterfaceBorderColor #1B4332
+skinparam AbstractClassBackgroundColor #FFFFFF
+skinparam AbstractClassBorderColor #1B4332
+skinparam PackageBackgroundColor #FFFFFF
+skinparam PackageBorderColor #52796F
+skinparam PackageFontColor #1B4332
+skinparam NoteBackgroundColor #FDF0F0
+skinparam NoteBorderColor #9B2226
+skinparam NoteFontColor #9B2226
+skinparam classAttributeIconSize 0
+
+' =====================================================================
+' 1. PRESENTACIÓN
+' =====================================================================
+package "Presentación (src/)" as PRES {
+  class "Pantallas y componentes" as Pantallas <<screens/ · components/>> {
+    Inicio · Descubrir · Social · Perfil
+  }
+  class StoreProvider <<Flux>> {
+    +db : DB
+    +me : User
+    +publicarAlerta()
+    +crearSala()
+    +enviarMensaje()
+    +activarPatita()
+  }
+}
+
+' =====================================================================
+' 2. COMPOSITION ROOT (Dependency Injection)
+' =====================================================================
+package "Dependency Injection (domain/container.ts)" as DI {
+  class EnsambladorApp <<DI>> {
+    +armarServicios() : ContenedorServicios
+  }
+  class ContenedorServicios {
+    +gateway
+    +repo
+    +comunidad
+    +auth : IServicioAuth | null
+    +mapa
+    +media
+    +oauth
+  }
+}
+
+' =====================================================================
+' 3. PUERTOS (domain/supabase/contratos.ts)
+' =====================================================================
+package "Puertos (interfaces)" as PORTS {
+  interface IServicioAuth
+  interface IServicioAlertas
+  interface IServicioEncuentros
+  interface IServicioChat
+  interface IServicioNotificaciones
+  interface IServicioSoporte
+  interface IServicioDescubrir
+  interface IMediaUploadAdapter
+}
+
+' =====================================================================
+' 4. IMPLEMENTACIONES LOCAL vs SUPABASE (Adapter)
+' =====================================================================
+package "Modo Local (domain/services/)" as LOCAL {
+  class ServicioAlertasLocal
+  class ServicioEncuentrosLocal
+  class ServicioChatLocal
+  class ServicioNotificacionesLocal
+  class ServicioSoporteLocal
+  class ServicioDescubrirLocal
+  class LocalCanvasMediaAdapter <<Adapter>>
+}
+
+package "Modo Supabase (domain/supabase/)" as SUPA {
+  class ServicioAuthSupabase <<Adapter>>
+  class ServicioAlertasSupabase <<Adapter>>
+  class ServicioEncuentrosSupabase <<Adapter>>
+  class ServicioChatSupabase <<Adapter>>
+  class ServicioNotificacionesSupabase <<Adapter>>
+  class ServicioSoporteSupabase <<Adapter>>
+  class ServicioDescubrirSupabase <<Adapter>>
+  class SupabaseStorageMediaAdapter <<Adapter>>
+}
+
+class "supabaseClient" as SBC <<módulo>> {
+  +modoSupabase : boolean
+  +obtenerSupabase()
+}
+
+' =====================================================================
+' 5. CONTROL DE ACCESO LOCAL (guardia del modo demo, NO es un patrón)
+' =====================================================================
+package "Servicio de comunidad (modo Local)" as COM {
+  interface IServicioComunidad
+  class ServicioComunidad <<Facade>>
+  class ControlAccesoLocal {
+    -real : IServicioComunidad
+    -fresco(u : User) : User
+    +permisos(u : User) : Permisos
+  }
+}
+
+note bottom of ControlAccesoLocal
+  Guardia simple del modo demo/offline.
+  En producción la seguridad la ejercen
+  RLS y las RPC de PostgreSQL.
+end note
+
+' =====================================================================
+' 6. SERVICIOS DE DOMINIO LOCAL
+' =====================================================================
+package "Servicios de dominio local (domain/services/)" as SERV {
+  class ServicioPublicaciones
+  class ServicioChat
+  class ServicioModeracion
+}
+
+' =====================================================================
+' 7. FACTORY METHOD
+' =====================================================================
+package "Factory Method (domain/publications/)" as FACT {
+  abstract class "CreadorPublicacion<P, D>" as CreadorPublicacion <<Creator>> {
+    #{abstract} crearPublicacion(datos, autor) : P
+    #{abstract} textoEvaluable(datos) : string
+    +procesarYPublicar(datos, autor, filtro) : ResultadoCreacion
+  }
+  class CreadorEncuentro
+  class CreadorSala
+  class CreadorAlertaPerdido
+}
+
+' =====================================================================
+' 8. OBSERVER
+' =====================================================================
+package "Observer (domain/events/)" as OBS {
+  class MotorEventosComunidad <<Subject>> {
+    -suscriptores : ISuscriptorComunidad[]
+    +suscribir(s)
+    +emitir(evento)
+  }
+  interface ISuscriptorComunidad {
+    +alRecibirEvento(evento)
+  }
+  class SuscriptorNotificaciones
+  class SuscriptorBadgeTherianfobico
+  class SuscriptorAuditoriaAdmin
+}
+
+' =====================================================================
+' 9. FUNCIONES PURAS (sin patrón: Supabase absorbe seguridad y validación)
+' =====================================================================
+package "Funciones puras (domain/profiles · domain/discover)" as FN {
+  class "PerfilTherianBuilder" as PTB <<helper fluido>> {
+    +{static} nuevo() : PTB
+    +{static} desde(u : User) : PTB
+    +build() : User
+  }
+  class "validarUsuario" as VU <<función pura>> {
+    +validarUsuario(u : User) : User
+  }
+  class "EstrategiasFiltrado" as EF <<funciones puras>> {
+    +filtrarDescubrir(perfiles, me, vistos)
+    +esVisibleEnFeed(item, me)
+    +filtrarPorModoPatita(items, me)
+  }
+  class "modoPatita" as MP <<módulo>> {
+    +esPatitaActiva(u) : boolean
+    +puedeActivarPatita(u) : boolean
+  }
+}
+
+' =====================================================================
+' 11. SINGLETON + PERSISTENCIA
+' =====================================================================
+package "Singleton y persistencia (domain/persistence/)" as PER {
+  interface IGatewayPersistencia
+  class LocalStorageGateway <<Singleton>> {
+    -{static} instancia : LocalStorageGateway
+    -LocalStorageGateway()
+    +{static} obtenerInstancia() : LocalStorageGateway
+    +leer(clave)
+    +guardar(clave, valor)
+    +borrar(clave)
+  }
+  interface IRepositorioDB
+  interface IRepositorioDiccionario
+  class RepositorioDB
+}
+
+' =====================================================================
+' 12. ADAPTERS DE FILTRO Y MAPA + DECORATOR
+' =====================================================================
+package "Adapters de apoyo (domain/adapters/)" as ADP {
+  interface IFiltroLenguaje {
+    +evaluar(texto) : ResultadoFiltro
+  }
+  class AdaptadorFiltroPersistente <<Adapter>>
+  interface IServicioMapa
+  class AdaptadorMapaOSM <<Adapter>>
+  class MediaUploadLogDecorator <<Decorator>> {
+    -envuelto : IMediaUploadAdapter
+    -nombre : string
+    +upload(file, kind) : Promise<string>
+  }
+}
+
+' =====================================================================
+' RELACIONES — Presentación y composition root
+' =====================================================================
+Pantallas -right-> StoreProvider : useStore()
+Pantallas ..> EF : filtrarDescubrir() · esVisibleEnFeed()
+Pantallas ..> PTB
+Pantallas ..> MP
+StoreProvider -down-> ContenedorServicios : servicios
+StoreProvider ..> RepositorioDB : useSyncExternalStore
+EnsambladorApp -right-> ContenedorServicios : <<crea>>
+
+' ContenedorServicios agrega los puertos
+ContenedorServicios o-down-> IServicioAuth
+ContenedorServicios o-down-> IServicioAlertas
+ContenedorServicios o-down-> IServicioEncuentros
+ContenedorServicios o-down-> IServicioChat
+ContenedorServicios o-down-> IServicioNotificaciones
+ContenedorServicios o-down-> IServicioSoporte
+ContenedorServicios o-down-> IServicioDescubrir
+ContenedorServicios o-down-> IMediaUploadAdapter
+
+' El ensamblador elige la implementación según VITE_USE_SUPABASE
+EnsambladorApp ..> ServicioAlertasLocal : <<new>> modo Local (×6)
+EnsambladorApp ..> ServicioAlertasSupabase : <<new>> modo Supabase (×7)
+EnsambladorApp ..> SBC : modoSupabase
+
+' =====================================================================
+' RELACIONES — Realización de puertos
+' =====================================================================
+ServicioAlertasLocal .up.|> IServicioAlertas
+ServicioEncuentrosLocal .up.|> IServicioEncuentros
+ServicioChatLocal .up.|> IServicioChat
+ServicioNotificacionesLocal .up.|> IServicioNotificaciones
+ServicioSoporteLocal .up.|> IServicioSoporte
+ServicioDescubrirLocal .up.|> IServicioDescubrir
+LocalCanvasMediaAdapter .up.|> IMediaUploadAdapter
+
+ServicioAuthSupabase .up.|> IServicioAuth
+ServicioAlertasSupabase .up.|> IServicioAlertas
+ServicioEncuentrosSupabase .up.|> IServicioEncuentros
+ServicioChatSupabase .up.|> IServicioChat
+ServicioNotificacionesSupabase .up.|> IServicioNotificaciones
+ServicioSoporteSupabase .up.|> IServicioSoporte
+ServicioDescubrirSupabase .up.|> IServicioDescubrir
+SupabaseStorageMediaAdapter .up.|> IMediaUploadAdapter
+
+ServicioAuthSupabase ..> SBC
+ServicioAlertasSupabase ..> SBC
+ServicioEncuentrosSupabase ..> SBC
+ServicioChatSupabase ..> SBC
+ServicioNotificacionesSupabase ..> SBC
+ServicioSoporteSupabase ..> SBC
+ServicioDescubrirSupabase ..> SBC
+SupabaseStorageMediaAdapter ..> SBC
+
+' =====================================================================
+' RELACIONES — Servicios locales → ControlAccesoLocal → Facade
+' =====================================================================
+ServicioAlertasLocal ..> IServicioComunidad
+ServicioEncuentrosLocal ..> IServicioComunidad
+ServicioChatLocal ..> IServicioComunidad
+ServicioNotificacionesLocal ..> IServicioComunidad
+ServicioSoporteLocal ..> IServicioComunidad
+ServicioDescubrirLocal ..> IServicioComunidad
+
+ServicioComunidad ..|> IServicioComunidad
+ControlAccesoLocal ..|> IServicioComunidad
+ControlAccesoLocal o-right-> IServicioComunidad : real
+ControlAccesoLocal ..> IRepositorioDB : relee al usuario
+ControlAccesoLocal ..> MP
+
+ServicioComunidad o-down-> ServicioPublicaciones
+ServicioComunidad o-down-> ServicioChat
+ServicioComunidad o-down-> ServicioModeracion
+ServicioComunidad ..> PTB : activarPatita()
+PTB ..> VU : build()
+EF ..> MP
+
+' =====================================================================
+' RELACIONES — Factory Method
+' =====================================================================
+CreadorEncuentro --|> CreadorPublicacion
+CreadorSala --|> CreadorPublicacion
+CreadorAlertaPerdido --|> CreadorPublicacion
+CreadorPublicacion ..> IFiltroLenguaje : modera antes de crear
+CreadorPublicacion ..> MP
+ServicioPublicaciones o-down-> CreadorEncuentro
+ServicioPublicaciones o-down-> CreadorAlertaPerdido
+ServicioChat o-down-> CreadorSala
+
+' =====================================================================
+' RELACIONES — Observer
+' =====================================================================
+MotorEventosComunidad o-right-> ISuscriptorComunidad : suscriptores
+SuscriptorNotificaciones ..|> ISuscriptorComunidad
+SuscriptorBadgeTherianfobico ..|> ISuscriptorComunidad
+SuscriptorAuditoriaAdmin ..|> ISuscriptorComunidad
+SuscriptorNotificaciones ..> IRepositorioDB
+SuscriptorBadgeTherianfobico ..> IRepositorioDB
+SuscriptorAuditoriaAdmin ..> IRepositorioDB
+ServicioPublicaciones o-right-> MotorEventosComunidad
+ServicioChat o-right-> MotorEventosComunidad
+ServicioModeracion o-right-> MotorEventosComunidad
+ServicioModeracion o-down-> IFiltroLenguaje
+ServicioPublicaciones ..> ServicioModeracion
+ServicioChat ..> ServicioModeracion
+
+' =====================================================================
+' RELACIONES — Persistencia y Adapters de apoyo
+' =====================================================================
+LocalStorageGateway ..|> IGatewayPersistencia
+RepositorioDB ..|> IRepositorioDB
+RepositorioDB ..|> IRepositorioDiccionario
+RepositorioDB o-up-> IGatewayPersistencia
+EnsambladorApp ..> LocalStorageGateway : obtenerInstancia()
+
+AdaptadorFiltroPersistente ..|> IFiltroLenguaje
+AdaptadorFiltroPersistente o-right-> IRepositorioDiccionario
+AdaptadorMapaOSM ..|> IServicioMapa
+
+' =====================================================================
+' RELACIONES — Decorator
+' =====================================================================
+MediaUploadLogDecorator ..|> IMediaUploadAdapter
+MediaUploadLogDecorator o-up-> IMediaUploadAdapter : envuelve
+EnsambladorApp ..> MediaUploadLogDecorator : <<new>> envuelve Local y Supabase
+
+note right of MediaUploadLogDecorator
+  Registra tiempos, tamaño y errores
+  de cada subida y re-lanza el error.
+end note
+
+@enduml

@@ -1,37 +1,38 @@
-# Arquitectura y Patrones de Diseño — Therian Hub (v3: Local + Supabase)
+# Arquitectura y Patrones de Diseño — Therian Hub (v4: 5 patrones de cátedra + Adapter)
 
-Todos los patrones viven en `src/domain/` con interfaces explícitas en TypeScript estricto (`"strict": true`). Regla de cátedra: cada patrón responde a un requisito real del cliente.
+Todos los patrones viven en `src/domain/` con interfaces explícitas en TypeScript estricto (`"strict": true`). Regla de cátedra: cada patrón responde a un requisito real.
+
+**Patrones activos (6):** `Singleton`, `Dependency Injection`, `Observer`, `Factory Method`, `Decorator` (los 5 de la cátedra) y `Adapter` (único patrón estructural extra).
 
 La app tiene **dos modos de ejecución** que comparten la misma UI y los mismos contratos (`VITE_USE_SUPABASE`):
 
-- **Modo Local** (por defecto): todo corre en el navegador y persiste en `localStorage`.
-- **Modo Supabase** (`VITE_USE_SUPABASE=true`, el de producción): la autoridad pasa a PostgreSQL (RPC, triggers, RLS y Realtime). El cliente sigue aplicando DI, Builder, Strategy y Adapter.
+- **Modo Local** (por defecto, demo/offline): todo corre en el navegador y persiste en `localStorage`.
+- **Modo Supabase** (`VITE_USE_SUPABASE=true`, producción): la autoridad pasa a PostgreSQL (RPC, triggers, RLS, vistas y Realtime).
 
 ---
 
-## 1. Mapa de patrones implementados
+## 1. Mapa de patrones
 
-| Patrón | Categoría | Ubicación en `src/domain/` | Requisito del cliente que resuelve |
+| Patrón | Categoría | Ubicación en `src/domain/` | Qué resuelve |
 | :--- | :--- | :--- | :--- |
-| **Singleton** | Creacional | `persistence/LocalStorageGateway.ts` | Punto único de acceso a `localStorage` (lectura, escritura y borrado con manejo de errores) para la caché local, la sesión del modo Local y el diccionario `Therian-Fóbico` del modo Local. **No** es el puente a Supabase (ver §3). |
-| **Factory Method** | Creacional | `publications/CreadorPublicacion.ts` | Crea sin `if/else` acoplados los contenidos del modo Local: `CreadorEncuentro` (virtual / presencial con mapa y RSVP), `CreadorSala` (sala grupal) y `CreadorAlertaPerdido` (recompensa, estado, comentarios y contacto). Combina Factory Method con Template Method (`procesarYPublicar` modera y luego fabrica). |
-| **Builder** | Creacional | `profiles/PerfilTherianBuilder.ts` | Construye paso a paso perfiles multi-especie (varios therians por cuenta, vestuario, gustos, exclusiones, alcance zona/global y validación dura +18 para Modo Patita). |
-| **Observer** | Comportamental | `events/MotorEventosComunidad.ts` | Ante eventos clave (insulto detectado, encuentro creado, match, comentario en Perdidos, RSVP) notifica desacopladamente a `SuscriptorNotificaciones`, `SuscriptorBadgeTherianfobico` y `SuscriptorAuditoriaAdmin`. En modo Supabase el mismo comportamiento lo dan los triggers SQL y Realtime. |
-| **Dependency Injection** | No-GoF (Fowler) | `container.ts` + servicios | `EnsambladorApp` es el *composition root*: inyecta por constructor los repositorios, filtros, creadores y servicios, y **elige la implementación Local o Supabase** de cada puerto `IServicio*`. |
-| **Strategy** *(Extra)* | Comportamental | `discover/EstrategiasFiltrado.ts` | Filtros combinables en tiempo de ejecución para `Descubrir`, `Inicio` y `Social`: `FiltroRegionalKm` / `FiltroGlobal` (intercambiables según el alcance), `FiltroExclusionEspecies` (REQ-10), `FiltroModoPatita` (REQ-11), `FiltroNoVistos` y `FiltroVisibilidadFeed`. La composición con `aplicarFiltros` sigue además la idea de *Specification*. |
-| **Adapter** *(Extra)* | Estructural | `supabase/Servicio*Supabase.ts`, `adapters/` | Aísla al dominio de proveedores externos: `supabase-js` (PostgREST/RPC/Realtime/Auth) detrás de los puertos `IServicio*`; `IMediaUploadAdapter` con `LocalCanvasMediaAdapter` y `SupabaseStorageMediaAdapter`; `AdaptadorMapaOSM` (ciudad → URL de OpenStreetMap); `AdaptadorFiltroPersistente` (diccionario persistido → `IFiltroLenguaje`, modo Local); `OAuthProviderAdapter` (flujo social simulado del modo Local). |
-| **Proxy** *(Extra)* | Estructural | `security/ProxySeguridadComunidad.ts` | **Control de acceso de capa de aplicación (fail-fast y modo Local).** Antepone las barreras duras al servicio real: encuentros y salas de manada solo para therians (REQ-06), Modo Patita solo para +18 (REQ-11), diccionario y remoción de `Therianfóbico` solo para `ADMIN` (REQ-09). **La seguridad real en producción es RLS/RPC de PostgreSQL**, no este Proxy. |
-| **Flux + Capas** | Arquitectónico | `src/store.ts` + `src/StoreProvider.tsx` + `components/` | Flujo unidireccional: `StoreProvider` mantiene el estado (`useSyncExternalStore` sobre `RepositorioDB`) y despacha a los puertos; las vistas solo renderizan y llaman acciones del `Store`. |
+| **Singleton** | Creacional | `persistence/LocalStorageGateway.ts` | Punto único de acceso a `localStorage` (lectura, escritura y borrado con manejo de errores): caché local, sesión y diccionario del modo Local. |
+| **Factory Method** | Creacional | `publications/CreadorPublicacion.ts` | `CreadorEncuentro` (virtual/presencial con mapa y RSVP), `CreadorSala` y `CreadorAlertaPerdido` fabrican contenido sin `if/else` acoplados; `procesarYPublicar` modera y luego crea. |
+| **Dependency Injection** | No-GoF (Fowler) | `container.ts` + constructores de los servicios | `EnsambladorApp` es el *composition root*: inyecta por constructor repositorios, filtros, creadores y servicios, y **elige la implementación Local o Supabase** de cada puerto `IServicio*`. |
+| **Observer** | Comportamental | `events/MotorEventosComunidad.ts` | `MotorEventosComunidad` notifica a `SuscriptorNotificaciones`, `SuscriptorBadgeTherianfobico` y `SuscriptorAuditoriaAdmin` (insulto, encuentro nuevo, match, comentario, RSVP). |
+| **Decorator** | Estructural | `adapters/MediaUploadLogDecorator.ts` | `MediaUploadLogDecorator` implementa `IMediaUploadAdapter`, envuelve a otro `IMediaUploadAdapter` y agrega registro estructurado de tiempos y errores de cada subida, sin tocar a los adaptadores ni a la UI. |
+| **Adapter** *(extra)* | Estructural | `supabase/Servicio*Supabase.ts`, `adapters/` | Aísla al dominio de proveedores externos: `supabase-js` detrás de los puertos `IServicio*`; `LocalCanvasMediaAdapter` y `SupabaseStorageMediaAdapter` detrás de `IMediaUploadAdapter`; `AdaptadorMapaOSM`; `AdaptadorFiltroPersistente`; `OAuthProviderAdapter`. |
+
+Arquitectura de apoyo (no son patrones del listado): **Flux + capas** (`src/store.ts`, `StoreProvider.tsx`, `components/`) y **Ports & Adapters** (§2).
 
 ---
 
 ## 2. Ports & Adapters: `IServicio*` ⇄ `Servicio*Local` / `Servicio*Supabase`
 
-Es la pieza que hizo posible la migración a Supabase. Los **puertos** (interfaces asíncronas por caso de uso) están en `src/domain/supabase/contratos.ts`; cada uno tiene dos implementaciones y `container.ts` elige una con `modoSupabase`.
+Los **puertos** (interfaces asíncronas por caso de uso) están en `src/domain/supabase/contratos.ts`; cada uno tiene dos implementaciones y `container.ts` elige una con `modoSupabase`.
 
 | Puerto | Responsabilidad | Implementación Local (`services/`) | Implementación Supabase (`supabase/`) |
 | :--- | :--- | :--- | :--- |
-| `IServicioAuth` | Registro, sesión, OAuth real, perfil y clave | — (`null`: la autenticación local vive en `StoreProvider`) | `ServicioAuthSupabase` (`supabase.auth`) |
+| `IServicioAuth` | Registro, sesión, OAuth real, perfil y clave | — (`null`: la autenticación local vive en `StoreProvider`) | `ServicioAuthSupabase` |
 | `IServicioAlertas` | Alertas de perdidos, estado y comentarios | `ServicioAlertasLocal` | `ServicioAlertasSupabase` (RPC + Realtime) |
 | `IServicioEncuentros` | Encuentros virtuales/presenciales y RSVP | `ServicioEncuentrosLocal` | `ServicioEncuentrosSupabase` |
 | `IServicioChat` | Salas, mensajes, match y «Contactar» | `ServicioChatLocal` | `ServicioChatSupabase` |
@@ -40,134 +41,142 @@ Es la pieza que hizo posible la migración a Supabase. Los **puertos** (interfac
 | `IServicioDescubrir` | Mazo de Descubrir y perfiles vistos | `ServicioDescubrirLocal` | `ServicioDescubrirSupabase` (`perfiles_descubrir`) |
 | `IMediaUploadAdapter` | Subida de imágenes | `LocalCanvasMediaAdapter` | `SupabaseStorageMediaAdapter` |
 
-Los `Servicio*Local` delegan en `IServicioComunidad` (el Proxy sobre `ServicioComunidad`, que a su vez usa `ServicioPublicaciones`, `ServicioChat` y `ServicioModeracion`). Los `Servicio*Supabase` **escriben solo por RPC y leen por tablas/vistas protegidas por RLS**.
+Los `Servicio*Local` delegan en `IServicioComunidad`: `ControlAccesoLocal` (guardia del modo demo) sobre `ServicioComunidad`, que usa `ServicioPublicaciones`, `ServicioChat` y `ServicioModeracion`. Los `Servicio*Supabase` **escriben solo por RPC y leen por tablas/vistas protegidas por RLS**.
 
 ---
 
-## 3. Modo Local vs. Modo Supabase
+## 3. Decorator sobre la subida de imágenes
+
+```ts
+// container.ts
+const media: IMediaUploadAdapter = modoSupabase
+  ? new MediaUploadLogDecorator(new SupabaseStorageMediaAdapter(), 'SupabaseStorageMediaAdapter')
+  : new MediaUploadLogDecorator(new LocalCanvasMediaAdapter(), 'LocalCanvasMediaAdapter')
+```
+
+- **Contrato chico:** `IMediaUploadAdapter` tiene un solo método, `upload(file, kind): Promise<string>`.
+- **Qué agrega:** por cada subida emite un registro `{ evento: 'media.upload', adaptador, tipo, bytes, ms, resultado, error? }` (`console.info` si salió bien, `console.error` si falló) y **re-lanza el error original**, así que `SubidaImagen.tsx` sigue mostrando el mismo mensaje.
+- **Por qué es Decorator y no una modificación de los adaptadores:** el comportamiento extra se apila sobre cualquiera de los dos adaptadores (o sobre uno futuro) sin duplicar código; el escritor de logs es inyectable (`EscritorLog`), por lo que es testeable sin consola.
+
+---
+
+## 4. Modo Local vs. Modo Supabase
 
 | Patrón | Modo Local | Modo Supabase (producción) | Quién tiene la autoridad en Supabase |
 | :--- | :--- | :--- | :--- |
-| **Dependency Injection** | Activo | **Activo en cliente**: elige los `Servicio*Supabase` | — (cliente) |
-| **Builder** | Activo (registro, edición de perfil) | **Activo en cliente** (validación de UX); el servidor revalida edad y Patita | PostgreSQL (`handle_new_user`, `edad_de`, `activar_patita`) |
-| **Strategy** | Activo | **Activo en cliente** sobre los perfiles/feeds ya leídos | Cliente (y la vista `perfiles_descubrir` filtra además en el servidor) |
-| **Adapter** | `AdaptadorMapaOSM`, `AdaptadorFiltroPersistente`, `LocalCanvasMediaAdapter`, `OAuthProviderAdapter` | **Activo**: `Servicio*Supabase`, `SupabaseStorageMediaAdapter`, `AdaptadorMapaOSM`. El OAuth real va por `IServicioAuth.iniciarConProveedor` | — (cliente) |
-| **Singleton** | Activo: persiste datos y sesión | Activo con otro rol: caché local del estado remoto (la sesión la guarda `supabase.auth`) | — |
-| **Factory Method** | Activo (`CreadorEncuentro`, `CreadorSala`, `CreadorAlertaPerdido`) | **Inactivo**: las altas son RPC `crear_sala`, `crear_encuentro_*`, `publicar_alerta` | **RPC** de PostgreSQL |
-| **Observer** | Activo (`MotorEventosComunidad` + 3 suscriptores) | **Inactivo**: lo reemplazan triggers `trg_notif_*` y `suscribir()` de cada puerto (Supabase Realtime) | **Triggers + Realtime** |
-| **Proxy** | Activo: es la barrera de las reglas de negocio | **Fuera del camino de escritura**; solo `permisos()` se usa como pista de UX (fail-fast) | **RLS + RPC** (`es_therian`, `es_admin`, `patita_activa`) |
-
-Resumen: en producción siguen ejecutándose en el cliente **DI, Builder, Strategy y Adapter**; la autoridad de **Factory → RPC**, **Observer → Triggers/Realtime** y **Proxy → RLS/RPC** migró a PostgreSQL. El código local de esos tres patrones se conserva como implementación del modo Local y como referencia del comportamiento esperado.
-
-### Rol del Proxy (redefinido)
-
-`ProxySeguridadComunidad` es **control de acceso de capa de aplicación (fail-fast y modo local)**. Un Proxy en el navegador es evitable por definición (en modo Local su "fuente de verdad" es `localStorage`), por lo que **no se presenta como seguridad**: la seguridad real en producción es RLS/RPC. Su valor es (1) responder rápido y con mensajes claros sin ir al servidor, (2) ser la única barrera del modo demo/offline y (3) mantener las reglas de autorización fuera de `ServicioComunidad`.
+| **Dependency Injection** | Activo | **Activo**: elige los `Servicio*Supabase` | — (cliente) |
+| **Adapter** | `AdaptadorMapaOSM`, `AdaptadorFiltroPersistente`, `LocalCanvasMediaAdapter`, `OAuthProviderAdapter` | **Activo**: `Servicio*Supabase`, `SupabaseStorageMediaAdapter`, `AdaptadorMapaOSM` | — (cliente) |
+| **Decorator** | Activo sobre `LocalCanvasMediaAdapter` | **Activo** sobre `SupabaseStorageMediaAdapter` | — (cliente) |
+| **Singleton** | Activo: persiste datos y sesión | Activo con otro rol: caché local (la sesión la guarda `supabase.auth`) | — |
+| **Factory Method** | Activo | **Inactivo**: las altas son RPC `crear_sala`, `crear_encuentro_*`, `publicar_alerta` | **RPC** de PostgreSQL |
+| **Observer** | Activo (`MotorEventosComunidad` + 3 suscriptores) | **Inactivo**: lo reemplazan los triggers `trg_notif_*` y Supabase Realtime | **Triggers + Realtime** |
 
 ---
 
-## 4. Diagrama UML (Mermaid)
+## 5. Por qué ya no hay Proxy, Strategy ni Builder
+
+Se retiraron como patrones porque PostgreSQL absorbe sus responsabilidades. Se verificó contra `supabase/migrations/`:
+
+| Antes | Responsabilidad | Quién la cumple ahora | Evidencia |
+| :--- | :--- | :--- | :--- |
+| **Proxy** (`ProxySeguridadComunidad`) | Encuentros/salas solo para therians (REQ-06) | RLS + RPC | `virtuales_select`/`presenciales_select` exigen `es_therian()`; las RPC `crear_*`, `alternar_*`, `responder_rsvp` lo validan (`…0002`, `…0004`) |
+| | Patita solo +18 y aislamiento de lo privado (REQ-11) | RPC + RLS | `activar_patita` valida `edad_de() >= 18`; políticas `not privado or patita_activa()` en descubrir, encuentros, alertas y salas |
+| | Diccionario y `Therianfóbico` solo ADMIN (REQ-09) | RPC | `actualizar_diccionario` y `quitar_etiqueta_therianfobico` exigen `es_admin()` |
+| **Builder** (validación) | Edad 13–99/120, +18 para Patita, campos obligatorios | Constraints + funciones | `CHECK` de las tablas, `edad_de()` desde `birth_date`, `handle_new_user`, `activar_patita` |
+| **Strategy** (filtros) | Aislamiento Patita y «No-Therian no ve encuentros» | RLS | Mismas políticas de arriba |
+
+**Lo que Supabase NO cubre y por eso sigue en el cliente:** el filtrado de **preferencias** de Descubrir — alcance Zona/Global en km (REQ-01), exclusión de especies (REQ-10) y «ya vistos». La vista/tabla `perfiles_descubrir` solo aplica el aislamiento Patita; el resto se filtra en el cliente (`filtrarDescubrir`). Son preferencias de UX, no seguridad, así que no hace falta duplicarlas en el servidor.
+
+### Cómo quedó cada pieza
+
+| Pieza | Archivo | Qué es hoy |
+| :--- | :--- | :--- |
+| `ControlAccesoLocal` | `security/ControlAccesoLocal.ts` | Guardia simple del **modo demo/offline** (antes `ProxySeguridadComunidad`). Relee al usuario del repositorio y valida REQ-06, REQ-09 y REQ-11 antes de delegar. **En producción la seguridad la ejercen RLS y RPC.** No se presenta como patrón. |
+| Filtrado | `discover/EstrategiasFiltrado.ts` | Funciones puras: `filtrarDescubrir(perfiles, me, vistos)`, `esVisibleEnFeed(item, me)` y `filtrarPorModoPatita(items, me)`. Sin clases ni interfaz `EstrategiaFiltro`. |
+| Validación de perfiles | `profiles/PerfilTherianBuilder.ts` | `validarUsuario(u)` (función pura) + helper fluido inmutable que arma `User` y valida en `build()`. Documentado como helper, no como Builder GoF. |
+
+---
+
+## 6. Diagrama UML (Mermaid)
 
 ```mermaid
 classDiagram
-    %% ===== SINGLETON + DI =====
     class LocalStorageGateway {
-        -LocalStorageGateway instancia$
+        <<Singleton>>
+        -instancia$ LocalStorageGateway
         -LocalStorageGateway()
         +obtenerInstancia()$ LocalStorageGateway
-        +leer(clave: string)
-        +guardar(clave: string, valor: any)
-        +borrar(clave: string)
+        +leer(clave)
+        +guardar(clave, valor)
+        +borrar(clave)
     }
 
     class EnsambladorApp {
+        <<Dependency Injection>>
         +armarServicios() ContenedorServicios
     }
 
-    %% ===== PORTS & ADAPTERS =====
-    class IServicioAlertas {
-        <<interface>>
-    }
+    class IServicioAlertas { <<interface>> }
     class ServicioAlertasLocal
     class ServicioAlertasSupabase
     IServicioAlertas <|.. ServicioAlertasLocal
     IServicioAlertas <|.. ServicioAlertasSupabase
     EnsambladorApp ..> IServicioAlertas : elige según modoSupabase
+    EnsambladorApp ..> LocalStorageGateway : obtenerInstancia()
 
-    %% ===== FACTORY METHOD (modo Local) =====
     class CreadorPublicacion {
-        <<abstract>>
+        <<Factory Method>>
         #crearPublicacion(datos, autor)* P
-        #textoEvaluable(datos)* string
-        +procesarYPublicar(datos, autor, filtro: IFiltroLenguaje) ResultadoCreacion
+        +procesarYPublicar(datos, autor, filtro) ResultadoCreacion
     }
-    class CreadorEncuentro
-    class CreadorSala
-    class CreadorAlertaPerdido
     CreadorPublicacion <|-- CreadorEncuentro
     CreadorPublicacion <|-- CreadorSala
     CreadorPublicacion <|-- CreadorAlertaPerdido
 
-    %% ===== OBSERVER (modo Local) =====
     class MotorEventosComunidad {
-        -Lista suscriptores
-        +suscribir(s: ISuscriptorComunidad)
-        +emitir(evento: EventoComunidad)
+        <<Observer · Subject>>
+        +suscribir(s)
+        +emitir(evento)
     }
-    class ISuscriptorComunidad {
-        <<interface>>
-        +alRecibirEvento(evento: EventoComunidad)
-    }
-    class SuscriptorNotificaciones
-    class SuscriptorBadgeTherianfobico
-    class SuscriptorAuditoriaAdmin
+    class ISuscriptorComunidad { <<interface>> +alRecibirEvento(evento) }
     MotorEventosComunidad --> ISuscriptorComunidad : notifica
     ISuscriptorComunidad <|.. SuscriptorNotificaciones
     ISuscriptorComunidad <|.. SuscriptorBadgeTherianfobico
     ISuscriptorComunidad <|.. SuscriptorAuditoriaAdmin
 
-    %% ===== ADAPTER (filtro) & PROXY =====
-    class IFiltroLenguaje {
-        <<interface>>
-        +evaluar(texto: string) ResultadoFiltro
+    class IMediaUploadAdapter { <<interface>> +upload(file, kind) Promise~string~ }
+    class MediaUploadLogDecorator {
+        <<Decorator>>
+        -envuelto IMediaUploadAdapter
+        +upload(file, kind) Promise~string~
     }
-    class AdaptadorFiltroPersistente {
-        -IRepositorioDiccionario repoPalabras
-    }
-    class IServicioComunidad {
-        <<interface>>
-    }
-    class ServicioComunidad
-    class ProxySeguridadComunidad {
-        -IServicioComunidad real
-    }
-    IFiltroLenguaje <|.. AdaptadorFiltroPersistente
-    IServicioComunidad <|.. ServicioComunidad
-    IServicioComunidad <|.. ProxySeguridadComunidad
-    ProxySeguridadComunidad --> IServicioComunidad : delega
-    ServicioAlertasLocal ..> IServicioComunidad : usa
-    EnsambladorApp ..> LocalStorageGateway : usa
-    EnsambladorApp ..> ProxySeguridadComunidad : crea e inyecta
+    class LocalCanvasMediaAdapter { <<Adapter>> }
+    class SupabaseStorageMediaAdapter { <<Adapter>> }
+    IMediaUploadAdapter <|.. MediaUploadLogDecorator
+    IMediaUploadAdapter <|.. LocalCanvasMediaAdapter
+    IMediaUploadAdapter <|.. SupabaseStorageMediaAdapter
+    MediaUploadLogDecorator o--> IMediaUploadAdapter : envuelve
+    EnsambladorApp ..> MediaUploadLogDecorator : crea y envuelve el adaptador
 ```
 
 ---
 
-## 5. Implementación real en el código
+## 7. Implementación real en el código
 
 | Pieza | Archivo |
 | :--- | :--- |
-| Singleton | `src/domain/persistence/LocalStorageGateway.ts` (+ `RepositorioDB.ts`, fuente de verdad observable por la UI) |
-| Factory Method | `src/domain/publications/CreadorPublicacion.ts` → `CreadorEncuentro`, `CreadorSala`, `CreadorAlertaPerdido` |
-| Builder | `src/domain/profiles/PerfilTherianBuilder.ts` |
-| Observer | `src/domain/events/MotorEventosComunidad.ts` → `SuscriptorNotificaciones`, `SuscriptorBadgeTherianfobico`, `SuscriptorAuditoriaAdmin` |
+| Singleton | `src/domain/persistence/LocalStorageGateway.ts` (+ `RepositorioDB.ts`) |
+| Factory Method | `src/domain/publications/CreadorPublicacion.ts` |
+| Observer | `src/domain/events/MotorEventosComunidad.ts` |
 | Dependency Injection | `src/domain/container.ts` (`EnsambladorApp.armarServicios()`) |
-| Ports & Adapters | `src/domain/supabase/contratos.ts` (puertos), `src/domain/services/Servicio*Local.ts`, `src/domain/supabase/Servicio*Supabase.ts`, `src/domain/adapters/` |
-| Strategy | `src/domain/discover/EstrategiasFiltrado.ts` |
-| Proxy | `src/domain/security/ProxySeguridadComunidad.ts` |
+| Decorator | `src/domain/adapters/MediaUploadLogDecorator.ts` |
+| Adapter | `src/domain/adapters/`, `src/domain/supabase/Servicio*Supabase.ts`, puertos en `src/domain/supabase/contratos.ts` |
+| Guardia del modo demo | `src/domain/security/ControlAccesoLocal.ts` |
+| Filtrado puro | `src/domain/discover/EstrategiasFiltrado.ts` |
+| Validación de perfiles | `src/domain/profiles/PerfilTherianBuilder.ts` (`validarUsuario`) |
 | Regla de Modo Patita | `src/domain/profiles/modoPatita.ts` (`esPatitaActiva`, `puedeActivarPatita`) |
-| Flux + capas | `src/store.ts` (contrato `Store`, hooks) + `src/StoreProvider.tsx` (estado y despacho) + `src/screens/` + `src/components/` |
 
 Notas de diseño:
-- **Regla única de Modo Patita (REQ-11):** `esPatitaActiva(u)` = activado **y** mayor de 18; `puedeActivarPatita(u)` = mayor de 18. Toda la UI, el Proxy, los creadores y la visibilidad de notificaciones usan estas funciones.
-- El diccionario `Therian-Fóbico` vive en la DB persistida (`palabrasProhibidas`) en modo Local y en la tabla `palabras_prohibidas` en modo Supabase; solo el Administrador lo edita.
-- El Proxy relee al usuario desde el repositorio antes de decidir. En modo Local ese repositorio es `localStorage`, por eso no constituye seguridad real.
-- Persistencia local: claves `therianhub-v2` (datos) y `therianhub-v2-sesion` (sesión, solo modo Local) en `localStorage`, siempre a través de `LocalStorageGateway`. «Reiniciar datos» borra únicamente esas dos claves.
+- **Regla única de Modo Patita (REQ-11):** `esPatitaActiva(u)` = activado **y** mayor de 18; `puedeActivarPatita(u)` = mayor de 18.
+- El diccionario `Therian-Fóbico` vive en `palabrasProhibidas` (Local) o en la tabla `palabras_prohibidas` (Supabase); solo el Administrador lo edita.
+- Persistencia local: claves `therianhub-v2` (datos) y `therianhub-v2-sesion` (sesión, solo modo Local), siempre vía `LocalStorageGateway`.

@@ -2,7 +2,7 @@ import type { Sala, User } from '../../data'
 import type { IServicioChat } from '../supabase/contratos'
 import { ok, type DatosSala, type IServicioComunidad, type Resultado } from '../tipos'
 
-/** Chat en modo local: delega en el servicio de comunidad (con su Proxy de seguridad) y `localStorage`. */
+/** Chat en modo local: delega en el servicio de comunidad (con su `ControlAccesoLocal`) y `localStorage`. */
 export class ServicioChatLocal implements IServicioChat {
   private readonly comunidad: IServicioComunidad
 

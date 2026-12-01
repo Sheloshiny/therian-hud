@@ -5,7 +5,7 @@ import type { ServicioChat } from './ServicioChat'
 import type { ServicioModeracion } from './ServicioModeracion'
 import type { ServicioPublicaciones } from './ServicioPublicaciones'
 
-/** Servicio real (sin barreras de seguridad: esas las aplica ProxySeguridadComunidad). */
+/** Servicio real (sin barreras de seguridad: esas las aplica ControlAccesoLocal). */
 export class ServicioComunidad implements IServicioComunidad {
   private readonly repo: IRepositorioDB
   private readonly publicaciones: ServicioPublicaciones

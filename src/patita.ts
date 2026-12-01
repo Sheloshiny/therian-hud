@@ -3,7 +3,7 @@ import { useMe, useStore } from './store'
 
 export const TEXTO_PATITA = 'Si sos fetichista y no querés que se enteren de tus actos, cliqueá aquí'
 
-/** Alterna el Modo Patita +18 (REQ-11) vía el Proxy de seguridad; expone el motivo si se bloquea. */
+/** Alterna el Modo Patita +18 (REQ-11) vía `ControlAccesoLocal`; expone el motivo si se bloquea. */
 export function useAlternarPatita() {
   const me = useMe()
   const { activarPatita } = useStore()

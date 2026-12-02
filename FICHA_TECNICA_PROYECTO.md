@@ -196,3 +196,12 @@ Sin feed genérico tipo Instagram, sin pestaña `Buscar`, sin Super Like, sin so
 7. **Respuestas automáticas** del chat con los 14 perfiles mock: solo existen en modo local.
 8. **Retención de notificaciones** sin límite en la base (propuesta con `pg_cron` a 60 días) y escala de Realtime para grupos grandes.
 9. **Eventos `DELETE` de Realtime** no se filtran por RLS: el front debe reconciliar por `id`.
+
+## 12. Próximos objetivos de evolución (v5)
+
+Objetivos acordados para la siguiente versión. Todavía **no están implementados**.
+
+| # | Objetivo | Situación actual | Alcance previsto |
+|---|---|---|---|
+| 1 | **Chat en vivo entre cuentas reales desde Descubrir** | Descubrir solo muestra los 14 perfiles mock (`perfiles_descubrir.usuario_id = NULL`); un match abre una sala con un bot. Hoy el chat real entre dos cuentas solo se logra con `Contactar` en una alerta de perdidos o con salas grupales (therians). | Crear una fila de `perfiles_descubrir` por usuario real (con su `usuario_id`) mediante trigger o RPC, y mostrar esas tarjetas en el mazo. `hacer_match` ya suma a ambas personas a la sala 1 a 1. Requiere migración nueva y ajuste del mazo. |
+| 2 | **Navegación con gestos y botones atrás/adelante** | La navegación es solo estado de React (`tab`, `sala`, `chatAbierto` en `App.tsx`); la URL no cambia. Atrás/adelante o el gesto en móvil/PWA salen de la app o no hacen nada, y recargar vuelve siempre a `Inicio`. | Sincronizar `tab`, `sala` y `chatAbierto` con la **History API nativa** (`pushState` / `popstate` por hash, p. ej. `#/social/<sala>`), sin agregar dependencias externas. Atrás desde un chat vuelve a la lista, recargar conserva la vista, y sin sesión la URL queda en la raíz (`replaceState` al cerrar sesión). La redirección SPA de `netlify.toml` ya lo soporta. |
